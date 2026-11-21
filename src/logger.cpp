@@ -43,7 +43,7 @@ namespace vcm{
         #endif
 
         std::stringstream ss;
-        ss << std::put_time(&tm_buf, "%Y-%m-%d %H:%H:%S");
+        ss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S");
         return ss.str();
     }
 

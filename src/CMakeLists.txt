@@ -7,6 +7,7 @@ add_library(vcm_core STATIC
      IsoTpReceiver.cpp
      uds_server.cpp
      DTC_Manager.cpp
+     Task_Scheduler.cpp
 )
 
 target_include_directories(vcm_core PUBLIC ${CMAKE_SOURCE_DIR}/include)

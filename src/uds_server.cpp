@@ -5,7 +5,7 @@
 #include<future>
 
 UdsServer::UdsServer(IsoTpSender& sender, IsoTpReceiver& receiver):
-    sender(sender), receiver(receiver){};
+    sender(sender), receiver(receiver){registerServerMap();};
 
 void UdsServer::registerServerMap(){
     server_map[0x10] = [this](const std::vector<uint8_t>&req){handle_0x10(req);};
@@ -68,6 +68,7 @@ void UdsServer::handle_0x10(const std::vector<uint8_t>& req){
         sendNRC(req[0], 0x12); 
         return;
     }
+    current_seed = 0;
     std::vector<uint8_t> resp = {0x50, sub_func, 0x00,0x42,0x01,0xF4};
     sender.send(resp);
 }
@@ -147,6 +148,7 @@ void UdsServer::checkS3Timeout(){
     if(duration > 5000){
         session = Session::DEFAULT;
         current_level = SecurityLevel::LEVEL_1;
+        current_seed = 0;
         unlock_level1 = false;
         unlock_level3 = false;
         routing_running = false;
@@ -194,10 +196,7 @@ void UdsServer::handle_0x27(const std::vector<uint8_t>& req){
         return;
     }
     //发送密钥
-    if(req.size() < 6){
-        sendNRC(req[0],0x13);
-        return;
-    }
+    if(req.size() != 6){ sendNRC(req[0], 0x13); return; }
 
     if(current_seed == 0){
         sendNRC(req[0],0x24);
@@ -383,7 +382,7 @@ void UdsServer::executeAsyncTask(uint16_t sid,std::function<std::vector<uint8_t>
     sendNRC(sid,0x78);
     
     auto task_future = std::async(std::launch::async,longTimeTask);//const类型需要mutable捕获
-    std::thread Task([this,&sid,task_future = std::move(task_future)]()mutable{
+    std::thread Task([this,sid,task_future = std::move(task_future)]()mutable{
         auto status_ = task_future.wait_for(std::chrono::seconds(4));//给p2留出余量
         while(status_ != std::future_status::ready){
             sendNRC(sid,0x78);//响应挂起，别掉线

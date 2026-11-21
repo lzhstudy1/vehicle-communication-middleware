@@ -369,6 +369,7 @@ TEST_F(UdsServerTest, Handle_0x31_FanRoutine) {
 }
 
 TEST_F(UdsServerTest, handle_0x19_and_0x14) {
+
     IsoTpReceiver ecu_rx(ecu_socket, 0x7E0, 0x7E8);
     IsoTpSender ecu_tx(ecu_socket, 0x7E8, 0x7E0);
     UdsServer server(ecu_tx, ecu_rx);
@@ -424,3 +425,24 @@ TEST_F(UdsServerTest, handle_0x19_and_0x14) {
     server.stop();
     if (ecu_thread.joinable()) ecu_thread.join();
 }
+
+TEST_F(UdsServerTest, handle_0x27_NRC35){
+    IsoTpReceiver ecu_rx(ecu_socket, 0x7E0, 0x7E8);
+    IsoTpSender ecu_tx(ecu_socket, 0x7E8, 0x7E0);
+    UdsServer server(ecu_tx, ecu_rx);
+
+    server.registerKeyAlgorithm(UdsServer::SecurityLevel::LEVEL_1, [](uint32_t seed){ return seed ^ 0x1234; });
+
+    std::thread ecu_thread([&]{ server.processLoop(); });
+    auto resp = sendRequestAndGetResponse(tester_socket, {0x27,0x01});//进入扩展会话
+
+    std::vector<uint8_t> req_key = {0x27, 0x02,0x01,0x02,0x03,0x04};
+    auto resp1 = sendRequestAndGetResponse(tester_socket, req_key);
+    EXPECT_EQ(resp1[0], 0x7F);
+    EXPECT_EQ(resp1[2], 0x35);
+    server.stop();
+    ecu_thread.join();
+}
+
+
+

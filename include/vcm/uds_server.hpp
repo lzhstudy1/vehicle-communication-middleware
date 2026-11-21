@@ -46,7 +46,7 @@ class UdsServer {
         std::atomic<bool> is_running = {true};
         std::atomic<bool> routing_running = {false};
         DtcManager dtc_manager;
-        Session session = Session::DEFAULT;
+        std::atomic<Session> session{Session::DEFAULT};
         SecurityLevel current_level = SecurityLevel::LEVEL_1;
         bool unlock_level1 = false;
         bool unlock_level3 = false;

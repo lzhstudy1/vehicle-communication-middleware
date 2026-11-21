@@ -1,0 +1,1 @@
+/usr/bin/c++ -g -fsanitize=thread CMakeFiles/vcm_client.dir/vcm_client.cpp.o -o vcm_client  ../src/libvcm_core.a 

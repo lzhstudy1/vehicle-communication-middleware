@@ -36,6 +36,8 @@ if(BUILD_TESTS)
          GIT_TAG v1.14.0
     )
     FetchContent_MakeAvailable(googletest)
+    enable_testing()
+    add_subdirectory(tests)
 endif()
 
 # 自动生成 json
@@ -43,22 +45,20 @@ if(GENERATE_JSON)
    # 修复：Python3 必须大写 P
    find_package(Python3 COMPONENTS Interpreter REQUIRED)
    add_custom_command(
-      OUTPUT ${CMAKE_SOURCE_DIR}/dbc/vehicle.json
+      OUTPUT ${CMAKE_SOURCE_DIR}/config/vehicle.json
       COMMAND ${Python3_EXECUTABLE}
               ${CMAKE_SOURCE_DIR}/scripts/dbc_to_json.py
-              ${CMAKE_SOURCE_DIR}/dbc/vehicle.dbc
-              ${CMAKE_SOURCE_DIR}/dbc/vehicle.json
+              ${CMAKE_SOURCE_DIR}/config/vehicle.dbc
+              ${CMAKE_SOURCE_DIR}/config/vehicle.json
       DEPENDS
               ${CMAKE_SOURCE_DIR}/scripts/dbc_to_json.py
-              ${CMAKE_SOURCE_DIR}/dbc/vehicle.dbc
+              ${CMAKE_SOURCE_DIR}/config/vehicle.dbc
       COMMENT "Generate vehicle.json from vehicle.dbc"
       VERBATIM
    )
-    add_custom_target(generate_json ALL DEPENDS ${CMAKE_SOURCE_DIR}/dbc/vehicle.json)
+    add_custom_target(generate_json ALL DEPENDS ${CMAKE_SOURCE_DIR}/config/vehicle.json)
 endif()
 
-enable_testing()
 
 add_subdirectory(src)
 add_subdirectory(app)
-add_subdirectory(tests)

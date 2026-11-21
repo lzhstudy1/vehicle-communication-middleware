@@ -1,0 +1,77 @@
+#pragma once
+
+#include"thread_safe_queue.hpp"
+#include<map>
+#include<unordered_map>
+#include<mutex>
+#include<atomic>
+#include<condition_variable>
+#include<functional>
+#include<chrono>
+#include<tuple>
+#include<cstdint>
+#include<exception>
+#include<utility>
+#include<thread>
+
+class TaskScheduler{
+    public:
+    using TaskId = uint64_t;
+    using TaskFnc = std::function<void()>;
+    using ExceptionHandler = std::function<void(const std::exception_ptr&)>;
+    using Clock = std::chrono::steady_clock;//获取单调时间
+    using TimePoint = Clock::time_point;
+
+    TaskScheduler() = default;
+    ~TaskScheduler();
+
+    //禁止拷贝构造与赋值：锁不能拷贝
+    TaskScheduler(const TaskScheduler&) = delete;
+    TaskScheduler& operator=(const TaskScheduler&) = delete;
+    TaskScheduler(TaskScheduler&&) = delete;
+    TaskScheduler& operator=(TaskScheduler&&) = delete;
+
+    void start();
+    void stop();
+    //使用memory_order保证原子性，acquire保证读完前没有任何线程写
+    bool isRunning()const noexcept{return running_.load(std::memory_order_acquire);};
+
+    void submit(TaskFnc fn);
+    TaskId runEvery(TaskFnc fn,std::uint32_t period_ms,int priority = 0);
+    TaskId runAfter(TaskFnc fn,std::uint32_t delay_ms,int priority = 0);
+    TaskId registerEvent(TaskFnc fn);
+    bool triggerEvent(TaskId id);
+    bool cancelTask(TaskId id);
+    void setExceptionHandler(const ExceptionHandler& handler);
+
+    private:
+    struct TaskControlBlock{
+        TaskId id_;
+        TaskFnc fnc_;
+        TimePoint next_exec_time{};
+        std::uint32_t period_ms{};
+        int priority_;
+        bool periodic_{false};
+    };
+
+    using TimeKey = std::tuple<TimePoint,int,TaskId>;//设置比较等级：时间>优先级>任务id
+
+    std::map<TimeKey,TaskControlBlock> timer_task_;//红黑树按等级排序
+    std::unordered_map<TaskId,TimeKey> timer_index_;//哈希表支持反查找让查找删除从O(N) -> O(logN)
+    std::unordered_map<TaskId,TaskFnc> event_task_;//事件任务表
+    ThreadSafeQueue<TaskFnc> ready_event_;//使用线程安全队列控制准备好的任务
+    
+    std::atomic<bool> running_{false};
+    TaskId next_task_id_{1};
+    std::condition_variable cv_;
+    std::mutex mutex_;
+    std::mutex lifecycle_mtx_;
+    std::thread worker_thread_;
+    ExceptionHandler exception_handler_;
+    
+    void runLoop();
+    //保证安全执行任务使用try-catch捕获异常防止系统崩溃
+    void invokeTask(const TaskFnc& fn)noexcept;
+    //重新启动程序需要重新配置时间防止出现时间错乱
+    void rebaseTimerLocked();
+};

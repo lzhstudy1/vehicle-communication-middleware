@@ -1,0 +1,19 @@
+Start testing: Nov 21 20:37 CST
+----------------------------------------------------------
+1/1 Testing: vcm_tests
+1/1 Test: vcm_tests
+Command: "/home/lzh/桌面/plan/vcm/build-tsan/tests/vcm_tests"
+Directory: /home/lzh/桌面/plan/vcm/build-tsan/tests
+"vcm_tests" start time: Nov 21 20:37 CST
+Output:
+----------------------------------------------------------
+FATAL: ThreadSanitizer: unexpected memory mapping 0x5b7f3fdbe000-0x5b7f3fdd3000
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Failed.
+"vcm_tests" end time: Nov 21 20:37 CST
+"vcm_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 21 20:37 CST

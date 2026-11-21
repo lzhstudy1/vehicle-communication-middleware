@@ -7,6 +7,7 @@ add_executable(vcm_tests
     test_Uds_server.cpp
     test_DTC_manager.cpp
     test_can_socket.cpp
+    test_Task_Scheduler.cpp
 )
 
 target_link_libraries(vcm_tests PRIVATE 

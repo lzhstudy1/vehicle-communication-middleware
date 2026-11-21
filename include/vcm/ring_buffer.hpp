@@ -6,7 +6,7 @@
 template <typename T,size_t capacity>//创建方法 RingBuffer<T,2的n次幂>
 
 class RingBuffer{
-    static_assert((capacity > 0) && ((capacity & (capacity >> 1)) == 0));
+    static_assert((capacity > 0) && ((capacity & (capacity - 1)) == 0));
     public:
     bool push(T value){
         size_t r = read_idx.load(std::memory_order_acquire);

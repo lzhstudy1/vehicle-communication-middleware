@@ -64,6 +64,11 @@ public:
         return queue_.size();
     }
 
+    void notify_all(){
+        std::lock_guard<std::mutex> lock(mtx_);
+        cv_.notify_all();
+    }
+
 private:
     mutable std::mutex mtx_;
     std::condition_variable cv_;
