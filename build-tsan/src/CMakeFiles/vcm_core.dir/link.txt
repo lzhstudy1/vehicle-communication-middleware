@@ -1,2 +1,0 @@
-/usr/bin/ar qc libvcm_core.a CMakeFiles/vcm_core.dir/logger.cpp.o CMakeFiles/vcm_core.dir/can_frame.cpp.o CMakeFiles/vcm_core.dir/can_socket.cpp.o CMakeFiles/vcm_core.dir/signal_database.cpp.o CMakeFiles/vcm_core.dir/isotp_sender.cpp.o CMakeFiles/vcm_core.dir/IsoTpReceiver.cpp.o CMakeFiles/vcm_core.dir/uds_server.cpp.o CMakeFiles/vcm_core.dir/DTC_Manager.cpp.o CMakeFiles/vcm_core.dir/Task_Scheduler.cpp.o
-/usr/bin/ranlib libvcm_core.a
