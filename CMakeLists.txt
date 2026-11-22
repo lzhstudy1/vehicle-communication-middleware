@@ -11,38 +11,42 @@ if(NOT CMAKE_BUILD_TYPE)
    set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-# 修复了拼写：BUILD_TESTS
-option(BUILD_TESTS "build unit tests" ON)
-option(GENERATE_JSON "Run Python script to generate vehicle.json" OFF)
-option(ENABLE_TSAN "Enable ThreadSanitizer" OFF)
+option(BUILD_TESTS     "build unit tests" ON)
+option(GENERATE_JSON   "Run Python script to generate vehicle.json" OFF)
+option(ENABLE_TSAN     "Enable ThreadSanitizer" OFF)
 option(ENABLE_COVERAGE "Enable Coverage" OFF)
+
+if(ENABLE_TSAN AND ENABLE_COVERAGE)
+    message(FATAL_ERROR "ENABLE_TSAN 与 ENABLE_COVERAGE 不能同时开启（插桩冲突）")
+endif()
+
+# ↓ 必须全局：否则 tests/app 不插桩，TSAN 只看到一半代码
+if(ENABLE_TSAN)
+    add_compile_options(-fsanitize=thread -g)
+    add_link_options(-fsanitize=thread)
+endif()
 
 find_package(Threads REQUIRED)
 
 include(FetchContent)
 
-# 修复了拼写：FetchContent_Declare 和 MakeAvailable
 FetchContent_Declare(
    nlohmann_json
    GIT_REPOSITORY https://github.com/nlohmann/json.git
    GIT_TAG v3.11.3
 )
-FetchContent_MakeAvailable(nlohmann_json) # 你原来漏了这一行，不写这句库不会生效
+FetchContent_MakeAvailable(nlohmann_json)
 
 if(BUILD_TESTS)
     FetchContent_Declare(
-         googletest 
+         googletest
          GIT_REPOSITORY https://github.com/google/googletest.git
          GIT_TAG v1.14.0
     )
     FetchContent_MakeAvailable(googletest)
-    enable_testing()
-    add_subdirectory(tests)
 endif()
 
-# 自动生成 json
 if(GENERATE_JSON)
-   # 修复：Python3 必须大写 P
    find_package(Python3 COMPONENTS Interpreter REQUIRED)
    add_custom_command(
       OUTPUT ${CMAKE_SOURCE_DIR}/config/vehicle.json
@@ -56,9 +60,14 @@ if(GENERATE_JSON)
       COMMENT "Generate vehicle.json from vehicle.dbc"
       VERBATIM
    )
-    add_custom_target(generate_json ALL DEPENDS ${CMAKE_SOURCE_DIR}/config/vehicle.json)
+   add_custom_target(generate_json ALL DEPENDS ${CMAKE_SOURCE_DIR}/config/vehicle.json)
 endif()
 
-
+# ---- 目标定义顺序：被依赖的 src 必须先于 tests / app ----
 add_subdirectory(src)
 add_subdirectory(app)
+
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

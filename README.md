@@ -92,12 +92,35 @@ cd ..
 ## 🧪 进阶测试与质量保证
 
 **开启 ThreadSanitizer (TSan) 验证多线程安全**：
+
+> ⚠️ TSan 请用 **clang** 跑，不要用 GCC。GCC 11/12 的 libtsan 没有拦截 `pthread_cond_clockwait`，
+> 而 libstdc++11 的 `cv_.wait_until(steady_clock)` 正好走它 —— 超时等待期间的 mutex 释放/重获对
+> TSan 不可见，会在 `TaskScheduler` 上产出 1 条伪 double lock + 16 条伪 data race。
+> clang 的 compiler-rt 已覆盖该拦截器，同一份代码零告警。（GCC 的 `build-tsan` 保留，仅做交叉验证：
+> 两边同位置都报 = 真竞争；只有 GCC 报 = 工具盲区。）
+
 ```bash
-cd build
-cmake -DENABLE_TSAN=ON ..
-make -j
-# 使用 setarch 绕过内核地址随机化，防止 TSan 报错
-setarch $(uname -m) -R ./tests/vcm_tests
+# 1) 装 clang（Ubuntu 22.04 默认 1:14.0，已确认带 cond_clockwait 拦截器）
+sudo apt install -y clang
+
+# 2) 独立构建目录（CMake 会缓存编译器，不能复用 build/）
+#    FETCHCONTENT_SOURCE_DIR_* 指向已下载的依赖，避免重新 clone（GitHub 证书容易失败）
+cmake -S . -B build-tsan-clang \
+      -DCMAKE_CXX_COMPILER=$(command -v clang++) \
+      -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DENABLE_TSAN=ON \
+      -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=$PWD/build/_deps/googletest-src \
+      -DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=$PWD/build/_deps/nlohmann_json-src
+cmake --build build-tsan-clang -j$(nproc)
+
+# 3) 跑测试：必须关 ASLR，否则 libtsan 在 main() 前就 FATAL 并 exit=66（实际一行都没跑）
+./scripts/run_tsan.sh                                   # 全量
+./scripts/run_tsan.sh build-tsan-clang --gtest_filter='*TaskScheduler*'
+```
+
+`ctest` 也可以直接用，`tests/CMakeLists.txt` 里已把 `setarch -R` 固化进 `add_test`：
+```bash
+cd build-tsan-clang && ctest --output-on-failure
 ```
 
 ## 📝 协议实现说明

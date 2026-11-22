@@ -167,3 +167,42 @@ TEST_F(TaskSchedulerTest, ExceptionInTaskDoesNotKillLoop) {
     EXPECT_GE(caught.load(), 3) << "异常处理器没有捕获到指定的异常！";
     s.stop();
 }
+
+//----9.回归：一次性任务执行完后必须从 timer_index_ 反查表里清掉
+// 旧实现的 else{} 是空分支，runAfter 每跑一次就在 timer_index_ 里残留一条，
+// 表现为“已经跑完的任务还能被 cancelTask 成功取消”。
+TEST_F(TaskSchedulerTest, RunAfterClearsIndexAfterExecution) {
+    s.start();
+    std::atomic<bool> ran{false};
+    const auto id = s.runAfter([&] { ran = true; }, 10);
+    ASSERT_TRUE(waitUntil([&] { return ran.load(); }, 500ms));
+    std::this_thread::sleep_for(30ms);   // 留给 worker 重新加锁后清反查表
+    EXPECT_FALSE(s.cancelTask(id))
+        << "已执行完的一次性任务居然还能取消成功：timer_index_ 里有残留条目";
+    s.stop();
+}
+
+//----10.回归：任务内部调用 stop() 不能死锁，也不能把 worker detach 成“孤儿线程”
+// （detach 之后 ~TaskScheduler 会返回，而 worker 还在跑 runLoop 并访问 this -> UAF）
+TEST_F(TaskSchedulerTest, StopFromInsideTaskDoesNotHang) {
+    s.start();
+    std::atomic<bool> stopped{false};
+    s.submit([&] {
+        s.stop();          // 自停：只能置标志，不能 join 自己
+        stopped = true;
+    });
+    ASSERT_TRUE(waitUntil([&] { return stopped.load(); }, 1000ms)) << "任务内 stop() 卡住了";
+    s.stop();              // 外部再收尾：把仍可 join 的句柄 join 掉
+    EXPECT_FALSE(s.isRunning());
+}
+
+//----11.回归：停止后的 submit() 要拒收（否则 ready_event_ 无人消费会无界增长）
+// 但“从未 start() 就预提交”必须照旧接收，那是用例 2 保证的语义。
+TEST_F(TaskSchedulerTest, SubmitAfterStopIsRejected) {
+    s.start();
+    std::atomic<bool> ran{false};
+    EXPECT_TRUE(s.submit([&] { ran = true; }));
+    ASSERT_TRUE(waitUntil([&] { return ran.load(); }, 500ms));
+    s.stop();
+    EXPECT_FALSE(s.submit([] {})) << "停止后还在收任务，ready_event_ 会一直长";
+}
