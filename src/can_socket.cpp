@@ -44,11 +44,6 @@ bool CanSocket::open(const std::string& ifname) {
         return false;
     }
 
-    // 默认超时 100ms，receive 会覆盖
-    struct timeval tv;
-    tv.tv_sec = 0;
-    tv.tv_usec = 100 * 1000;
-    setsockopt(sock_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
     return true;
 }
@@ -72,19 +67,44 @@ bool CanSocket::send(const CanFrame& frame) {
     return true;
 }
 
+#include <poll.h>
+#include <errno.h>
+#include <unistd.h>
+
 bool CanSocket::receive(CanFrame& frame, int timeout_ms) {
     if (sock_ < 0) return false;
 
-    struct timeval tv;
-    tv.tv_sec = timeout_ms / 1000;
-    tv.tv_usec = (timeout_ms % 1000) * 1000;
-    setsockopt(sock_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    // 【核心改造1】使用 poll 监控 socket 可读事件，完美支持 0ms 非阻塞
+    struct pollfd pfd;
+    pfd.fd = sock_;
+    pfd.events = POLLIN;
 
+    // 如果传入负数，安全起见当作 0 处理（非阻塞）
+    if (timeout_ms < 0) timeout_ms = 0; 
+
+    int ret = poll(&pfd, 1, timeout_ms);
+    
+    // ret < 0：发生错误
+    if (ret < 0) {
+        if (errno == EINTR) return false; // 被信号打断，安全退出让上层重试
+        return false;
+    }
+    // ret == 0：超时，没有数据可读
+    if (ret == 0) {
+        return false; 
+    }
+
+    // 【核心改造2】有数据了，设置底层 read 为非阻塞（一次读不到就走）
     struct can_frame raw;
     ssize_t n = read(sock_, &raw, sizeof(raw));
+    
     if (n < 0) {
-        return false;   // 超时或错误
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            return false; // 极罕见情况：poll 报了可读，但被别人抢走了
+        }
+        return false;
     }
+    
     if (n != sizeof(raw)) {
         return false;
     }

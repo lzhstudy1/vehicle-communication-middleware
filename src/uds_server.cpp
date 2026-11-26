@@ -3,9 +3,15 @@
 #include<iostream>
 #include<thread>
 #include<future>
+#include<utility>
 
-UdsServer::UdsServer(IsoTpSender& sender, IsoTpReceiver& receiver):
-    sender(sender), receiver(receiver){registerServerMap();};
+
+UdsServer::UdsServer(IsoTpSender& sender, IsoTpReceiver& receiver, UdsTiming timing):
+    sender(sender), receiver(receiver), timing_(timing){
+    // 初始截止时刻：此时 session 还是 DEFAULT、不参与判定，设成"从现在起一个 S3"最直观
+    s3_deadline = std::chrono::steady_clock::now() + timing_.s3_timeout;
+    registerServerMap();
+};
 
 void UdsServer::registerServerMap(){
     server_map[0x10] = [this](const std::vector<uint8_t>&req){handle_0x10(req);};
@@ -18,10 +24,12 @@ void UdsServer::registerServerMap(){
     server_map[0x19] = [this](const std::vector<uint8_t>&req){handle_0x19(req);};
 }
 
-void UdsServer::handleRequest(const std::vector<uint8_t>& req){// 请求SID 子功能(可选) 数据
-    last_active_time = std::chrono::steady_clock::now();
+void UdsServer::handleRequest(const std::vector<uint8_t>& req){// 请求SID 子功能(可选) 数据 
     if(req.empty())return;
-    
+
+    // 记账：本次请求把 S3 截止时刻推到 now + S3。
+    // 只在"处理请求"时写，超时判定在 checkS3Timeout 里读 —— 两者同属一个 poll 线程，无竞云。
+    s3_deadline = std::chrono::steady_clock::now() + timing_.s3_timeout;
     uint8_t sid = req[0];
     auto it = server_map.find(sid);
     if(it != server_map.end()){
@@ -137,23 +145,27 @@ bool UdsServer::isLockout(){
 }
 
 void UdsServer::checkS3Timeout(){
+    // 刻意不清 failed_attempts / lockout_time：
+    // 14229 只规定"成功解锁"或"上电"才清零。若 S3 超时也清，
+    // 攻击者可以等着话超时来重置爆破计数（实测过这条路径）
     if(session == Session::DEFAULT){
         return;
     }
 
-    auto now = std::chrono::steady_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>
-    (now - last_active_time).count();
-
-    if(duration > 5000){
-        session = Session::DEFAULT;
-        current_level = SecurityLevel::LEVEL_1;
-        current_seed = 0;
-        unlock_level1 = false;
-        unlock_level3 = false;
-        routing_running = false;
-        std::cout<<"[UDS] Session 3 timeout"<<std::endl;
+    // 只做一次比较：无论停摆了 8 秒还是 8 小时，都在这里一次性结算掉。
+    // 旧实现用 "now - last_active > 5000"，停摆恢复后第一帧若先刷新 last_active，
+    // 就会导致 S3 永不超时（实测可绕过安全访问）——所以改成绝对截止时刻。
+    if(std::chrono::steady_clock::now() < s3_deadline){
+        return;
     }
+
+    session = Session::DEFAULT;
+    current_level = SecurityLevel::LEVEL_1;
+    current_seed = 0;
+    unlock_level1 = false;
+    unlock_level3 = false;
+    routing_running = false;
+    std::cout<<"[UDS] Session 3 timeout"<<std::endl;
 }
 
 void UdsServer::registerKeyAlgorithm(SecurityLevel level, std::function<uint32_t(uint32_t)> algo){
@@ -218,8 +230,14 @@ void UdsServer::handle_0x27(const std::vector<uint8_t>& req){
     uint32_t expect_key = it->second(current_seed);
 
     if(expect_key == received_key){
-        if(level == SecurityLevel::LEVEL_1) unlock_level1 = true;
-        if(level == SecurityLevel::LEVEL_3) unlock_level3 = true;
+        if(level == SecurityLevel::LEVEL_1) {
+            current_level = SecurityLevel::LEVEL_1;
+            unlock_level1 = true;
+        }
+        if(level == SecurityLevel::LEVEL_3) {
+            current_level = SecurityLevel::LEVEL_3;
+            unlock_level3 = true;
+        } 
         failed_attempts = 0;
         current_seed = 0;
         std::vector<uint8_t> resp = {0x67,sub_func};
@@ -242,15 +260,7 @@ int UdsServer::getLockMessage(){
     if(unlock_level3) return 3;
     return 0;
 }
-void UdsServer::processLoop(){
-    while(is_running){
-        std::vector<uint8_t> req;
-        if(receiver.receive(req,500)){
-            handleRequest(req);
-        }
-        checkS3Timeout();
-    }
-}
+
 
 void UdsServer::handle_0x2E(const std::vector<uint8_t>& req){
     if(session == Session::DEFAULT){
@@ -373,27 +383,83 @@ void UdsServer::handle_0x19(const std::vector<uint8_t>& req){
 //在registerRouting内部调用用于长任务
 //是否为长任务需要工程师自己判断
 void UdsServer::executeAsyncTask(uint16_t sid,std::function<std::vector<uint8_t>()> longTimeTask){
-    /*
-        异步任务调度逻辑使用std::thread与std::async实现
-        构建std::launch::async，然后move到线程中执行
-        通过std::future::get()异步结果并且结束
-        通过std::future_status::ready判断是否发送NRC0x78
-    */
-    sendNRC(sid,0x78);
+    if(has_peding_.load(std::memory_order_acquire)){//上一个长任务还没有完成
+        std::cout<<"上一个长任务还没有完成,你先别来"<<std::endl;
+        sendNRC(static_cast<uint8_t>(sid),0x21);
+        return;
+    }
+    auto fut = std::async(std::launch::async,std::move(longTimeTask));
+
+    sendNRC(static_cast<uint8_t>(sid),0x78);
+    peding_ = PedingAsync{std::move(fut),sid,std::chrono::steady_clock::now()};
+    has_peding_.store(true,std::memory_order_release);
+}
+
+// 由 poll() 每轮调用。核心是 wait_for(0)：只“问”不“等”，绝不阻塞调度器线程。
+void UdsServer::pollPedingAsync(){
+   if(!has_peding_.load(std::memory_order_acquire)) return;
+    //长任务完成
     
-    auto task_future = std::async(std::launch::async,longTimeTask);//const类型需要mutable捕获
-    std::thread Task([this,sid,task_future = std::move(task_future)]()mutable{
-        auto status_ = task_future.wait_for(std::chrono::seconds(4));//给p2留出余量
-        while(status_ != std::future_status::ready){
-            sendNRC(sid,0x78);//响应挂起，别掉线
-            status_ = task_future.wait_for(std::chrono::seconds(4));
-        }
-        std::vector<uint8_t> resp = task_future.get();
-        if(!resp.empty()){
-            sender.send(resp);
-        }else{
-            sendNRC(sid,0x22);
-        }
-    });
-    Task.detach();
+   if(peding_->fut.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready){
+       uint8_t sid = static_cast<uint8_t>(peding_->sid);
+       std::vector<uint8_t> resp;
+       try{
+        resp = peding_->fut.get();
+       }catch(...){
+         peding_.reset();
+         has_peding_.store(false,std::memory_order_release);
+         sendNRC((sid),0x10);
+         return;
+       }
+       peding_.reset();
+       has_peding_.store(false,std::memory_order_release);
+       if(!resp.empty()){
+          sender.send(resp);
+       }else{
+          sendNRC(sid,0x22);//获取的数据为空
+       }
+       return ;
+   }
+
+   auto now = std::chrono::steady_clock::now();
+   if(now - peding_->last_nrc >= timing_.nrc78_interval){
+        sendNRC(static_cast<uint8_t>(peding_->sid),0x78);
+        peding_->last_nrc = now;
+        return ;
+   }
+}
+
+bool UdsServer::poll(int timeout_ms){//单次轮询调用
+    std::vector<uint8_t> req;
+    bool got = receiver.receive(req,timeout_ms);
+    checkS3Timeout();
+    if(got){
+        handleRequest(req);
+    }
+    
+    pollPedingAsync();
+
+    return got;
+}
+
+void UdsServer::shutdown(){//调用析构函数是会阻塞等待长任务完成,我选则显式析构并且打日志
+    //为什么不使用thread.detach()?因为使用detach就不能使用this
+    //而且detach后，线程会处于无法观测无法取消的状态
+    if(!has_peding_.load(std::memory_order_acquire)) return;
+    uint16_t sid = peding_->sid;
+    std::cout<<"[UDS_SERVER]: 正在等待长任务完成,SID:0x"
+    <<std::hex<<sid<<std::dec<<std::endl;
+
+    auto start = std::chrono::steady_clock::now();
+
+    peding_->fut.wait();
+    try { peding_->fut.get(); }                 // shared_future::get() 会 rethrow
+        catch(const std::exception& e){ std::cout << "[UDS_SERVER]: 长任务失败: " << e.what() << std::endl; }
+        catch(...){ std::cout << "[UDS_SERVER]: 长任务失败(未知异常)" << std::endl; }
+    auto during = std::chrono::duration_cast<std::chrono::milliseconds>
+    (std::chrono::steady_clock::now() - start).count();
+
+    std::cout<<"[UDS_SERVER]: 长任务已经完成耗时："<<during<< " ms" << std::endl;
+    peding_.reset();
+    has_peding_.store(false,std::memory_order_release);
 }

@@ -75,11 +75,15 @@ TEST_F(TestIsoTpReceive,ReceiveMutiFrame){
 
 //------3.SN错误检测----
 TEST_F(TestIsoTpReceive,SNWrongTest){
-    IsoTpReceiver receiver(rx_socket,7E0,7E8);
+    // 注意：7E0 / 7E8 不是十六进制！在 C++ 里它们是“7×10^0 / 7×10^8”这种科学计数法浮点字面量，
+    // 隐式转成 uint32_t 后 rx_id_ 变成 7，帧因为 id 不匹配被全部丢弃。必须写 0x7E0。
+    IsoTpReceiver receiver(rx_socket,0x7E0,0x7E8);
     std::vector<uint8_t> payload(20,0);
 
     std::thread sender([this]{
         CanFrame frame{};
+        frame.id = 0x7E0;      // 原来漏设：id=0 的帧永远匹配不上
+        frame.dlc = 8;         // 原来漏设：dlc=0 发出去是 0 字节帧
         frame.data[0] = 0x10;
         frame.data[1] = 0x14;
         for(int i = 2; i < 8;i++){
@@ -91,44 +95,48 @@ TEST_F(TestIsoTpReceive,SNWrongTest){
         if(tx_socket.receive(fc,500)){
             EXPECT_EQ(fc.data[0],0x30);
         }
-        frame.data[0] = 0x22;
+        frame.data[0] = 0x22;   // SN=2，但期望 1 -> 协议错误
         for(int i = 1; i <= 7;i++) frame.data[i] = 0x22;
         tx_socket.send(frame);
     });
     bool success = receiver.receive(payload,1000);
     
     EXPECT_FALSE(success);
-     sender.join();
-     EXPECT_TRUE(payload.empty());
+    sender.join();              // 先 join 再断言：避免 ASSERT 失败时线程析构导致 std::terminate
+    EXPECT_TRUE(payload.empty());
     ASSERT_EQ(receiver.getState(),IsoTpReceiver::State::Error);
-   
 }
 
 //------4.溢出保护----
 TEST_F(TestIsoTpReceive,OverFlowProduce){
-    IsoTpReceiver receiver(rx_socket,7E0,7E8);
+    IsoTpReceiver receiver(rx_socket,0x7E0,0x7E8);
     std::thread sender([this]{
         CanFrame frame{};
-        frame.data[0] = 0x12;
+        frame.id = 0x7E0;
+        frame.dlc = 8;
+        frame.data[0] = 0x12;   // FF，总长 0x258 = 600 > 512 -> 溢出
         frame.data[1] = 0x58;
         tx_socket.send(frame);
         
         CanFrame fc{};
         if(tx_socket.receive(fc,500)){
-            EXPECT_EQ(fc.data[0],0x32);
+            EXPECT_EQ(fc.data[0],0x32);   // FC overflow
         }
     });
     std::vector<uint8_t> out_payload;
     bool success = receiver.receive(out_payload,1000);
     
     EXPECT_FALSE(success);
-    ASSERT_EQ(receiver.getState() , IsoTpReceiver::State::Error);
     sender.join();
+    ASSERT_EQ(receiver.getState() , IsoTpReceiver::State::Error);
 }
 
 //----5.接收超时-----
+// 语义已澄清："本轮预算用完" != "协议错误"。
+// 多帧收到一半、下一个 CF 还没来，接收器应停在 WaitCF 等下一次调用接着收（可续传），
+// 只有 N_Cr(1000ms) 到了还没等到 CF 才会被打成 Error。
 TEST_F(TestIsoTpReceive,ReceiverTimeout){
-    IsoTpReceiver receiver(rx_socket,7E0,7E8);
+    IsoTpReceiver receiver(rx_socket,0x7E0,0x7E8);
     std::thread sender([this] { 
         CanFrame frame{};
         frame.id = 0x7E0;
@@ -139,15 +147,13 @@ TEST_F(TestIsoTpReceive,ReceiverTimeout){
            frame.data[i] = ((uint8_t)(i - 1));
         }
         tx_socket.send(frame);
-
-        CanFrame fc{};
-        tx_socket.receive(fc,200);
     });
      std::vector<uint8_t> out_payload;
-     bool success = receiver.receive(out_payload,200);
+     bool success = receiver.receive(out_payload,10);
      EXPECT_FALSE(success);
-     ASSERT_EQ(receiver.getState() , IsoTpReceiver::State::Error);
      sender.join();
+     // 200ms 预算用完时 N_Cr(1000ms) 还没到：停在 WaitCF，状态保留，下次调用继续收
+     ASSERT_EQ(receiver.getState() , IsoTpReceiver::State::WaitCF);
 }
 
 //-----6端到端测试

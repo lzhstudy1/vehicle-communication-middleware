@@ -2,6 +2,7 @@
 #include<stdint.h>
 #include"vcm/can_socket.hpp"
 #include<vector>
+#include<chrono>
 
 class IsoTpReceiver{//接收方
     public:
@@ -15,6 +16,7 @@ class IsoTpReceiver{//接收方
             Error
         };
         State getState() const { return state_;}
+        static constexpr int kMaxNextCFTime = 1000;
 
     private:
             static constexpr int MemoryPoolSize = 512;
@@ -28,7 +30,9 @@ class IsoTpReceiver{//接收方
             int total_length = 0;//总长度
             int current_length = 0;//已经发送的长度
             uint8_t expected_sn = 1;//期待的下一个连续帧的序号
+            std::chrono::steady_clock::time_point last_CF_time;
 
             void sendFlowControl(uint8_t fs,uint8_t bs,uint8_t stmin);
-            State state_;
+            void resetState();
+            State state_ = State::Idle;
 };
