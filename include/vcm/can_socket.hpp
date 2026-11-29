@@ -5,7 +5,9 @@
 #include <string>
 #include <vector>
 
-// RAII 封装 SocketCAN
+// RAII 封装 SocketCAN。
+// 注意：本类【不】实现 ICanDriver —— 它只负责 Linux socket 系统调用。
+// 把它包成驱动的职责在 SocketCANDriver（见 socketcan_driver.hpp）。
 class CanSocket {
 public:
     CanSocket() = default;

@@ -8,6 +8,7 @@ add_executable(vcm_tests
     test_DTC_manager.cpp
     test_can_socket.cpp
     test_Task_Scheduler.cpp
+    test_mock.cpp
 )
 
 target_link_libraries(vcm_tests PRIVATE 

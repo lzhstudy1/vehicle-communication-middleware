@@ -5,7 +5,8 @@
             "compileCommands": "${workspaceFolder}/build/compile_commands.json",
             "includePath": [
                 "${workspaceFolder}/include",
-                "${workspaceFolder}/build/_deps/nlohmann_json-src/include"
+                "${workspaceFolder}/.deps/nlohmann_json-src/include",
+                "${workspaceFolder}/.deps/googletest-src/googletest/include"
             ],
             "cppStandard": "c++17",
             "cStandard": "c17",
@@ -16,7 +17,8 @@
             "compileCommands": "${workspaceFolder}/build-tsan/compile_commands.json",
             "includePath": [
                 "${workspaceFolder}/include",
-                "${workspaceFolder}/build/_deps/nlohmann_json-src/include"
+                "${workspaceFolder}/.deps/nlohmann_json-src/include",
+                "${workspaceFolder}/.deps/googletest-src/googletest/include"
             ],
             "cppStandard": "c++17",
             "cStandard": "c17",

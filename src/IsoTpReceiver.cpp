@@ -5,8 +5,8 @@
 #include<algorithm>
 #include<chrono>
 
-IsoTpReceiver::IsoTpReceiver(CanSocket& socket,uint32_t rx_id, uint32_t tx_id):
-    can_socket_(socket),rx_id_(rx_id),tx_id_(tx_id){
+IsoTpReceiver::IsoTpReceiver(ICanDriver &can,uint32_t rx_id, uint32_t tx_id):
+   can_(can),rx_id_(rx_id),tx_id_(tx_id){
         state_ = State::Idle;
 }
 
@@ -20,7 +20,7 @@ void IsoTpReceiver::sendFlowControl(uint8_t fs,uint8_t bs,uint8_t stmin){
    for(int i = 3; i < 8; i++){
     rx_frame.data[i] = 0x00;
    }
-   can_socket_.send(rx_frame);
+   can_.send(rx_frame);
 }
 
 void IsoTpReceiver::resetState(){
@@ -54,7 +54,7 @@ bool IsoTpReceiver::receive(std::vector<uint8_t>& out_payload,int timeout_ms){
             return false;
         }
             const int wait_ms = std::min(remaining, 100);
-            if(!can_socket_.receive(frame,wait_ms))continue;
+            if(!can_.receive(frame,wait_ms))continue;
             if(frame.id != rx_id_) continue;
            
             uint8_t mes_type = frame.data[0] & 0xF0;

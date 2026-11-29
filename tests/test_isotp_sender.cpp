@@ -1,13 +1,13 @@
 #include"vcm/isotp_sender.hpp"
 #include<gtest/gtest.h>
-#include"vcm/can_socket.hpp"
+#include"vcm/socketcan_driver.hpp"
 #include<thread>
 #include<chrono>
 
 class IsotpSenderTest : public ::testing::Test {
     protected:
-    CanSocket tx_socket;
-    CanSocket rx_socket;
+    SocketCANDriver tx_socket;
+    SocketCANDriver rx_socket;
 
     void SetUp(){
         ASSERT_TRUE(tx_socket.open("vcan0"));

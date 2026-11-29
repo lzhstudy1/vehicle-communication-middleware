@@ -1,0 +1,173 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - coverage.info - include/vcm/Task_Scheduler.hpp</title>
+  <link rel="stylesheet" type="text/css" href="../../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../../index.html">top level</a> - <a href="index.html">include/vcm</a> - Task_Scheduler.hpp<span style="font-size: 80%;"> (source / <a href="Task_Scheduler.hpp.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">coverage.info</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">2</td>
+            <td class="headerCovTableEntry">2</td>
+            <td class="headerCovTableEntryHi">100.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2026-11-26 18:34:08</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">2</td>
+            <td class="headerCovTableEntry">2</td>
+            <td class="headerCovTableEntryHi">100.0 %</td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="headerItem">Branches:</td>
+            <td class="headerCovTableEntry">1</td>
+            <td class="headerCovTableEntry">2</td>
+            <td class="headerCovTableEntryLo">50.0 %</td>
+          </tr>
+          <tr><td><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">           Branch data     Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>                :            : #pragma once</a>
+<a name="2"><span class="lineNum">       2 </span>                :            : </a>
+<a name="3"><span class="lineNum">       3 </span>                :            : #include&quot;thread_safe_queue.hpp&quot;</a>
+<a name="4"><span class="lineNum">       4 </span>                :            : #include&lt;map&gt;</a>
+<a name="5"><span class="lineNum">       5 </span>                :            : #include&lt;unordered_map&gt;</a>
+<a name="6"><span class="lineNum">       6 </span>                :            : #include&lt;mutex&gt;</a>
+<a name="7"><span class="lineNum">       7 </span>                :            : #include&lt;atomic&gt;</a>
+<a name="8"><span class="lineNum">       8 </span>                :            : #include&lt;condition_variable&gt;</a>
+<a name="9"><span class="lineNum">       9 </span>                :            : #include&lt;functional&gt;</a>
+<a name="10"><span class="lineNum">      10 </span>                :            : #include&lt;chrono&gt;</a>
+<a name="11"><span class="lineNum">      11 </span>                :            : #include&lt;tuple&gt;</a>
+<a name="12"><span class="lineNum">      12 </span>                :            : #include&lt;cstdint&gt;</a>
+<a name="13"><span class="lineNum">      13 </span>                :            : #include&lt;exception&gt;</a>
+<a name="14"><span class="lineNum">      14 </span>                :            : #include&lt;stdexcept&gt;</a>
+<a name="15"><span class="lineNum">      15 </span>                :            : #include&lt;utility&gt;</a>
+<a name="16"><span class="lineNum">      16 </span>                :            : #include&lt;thread&gt;</a>
+<a name="17"><span class="lineNum">      17 </span>                :            : </a>
+<a name="18"><span class="lineNum">      18 </span>                :            : class TaskScheduler{</a>
+<a name="19"><span class="lineNum">      19 </span>                :            :     public:</a>
+<a name="20"><span class="lineNum">      20 </span>                :            :     using TaskId = uint64_t;</a>
+<a name="21"><span class="lineNum">      21 </span>                :            :     using TaskFnc = std::function&lt;void()&gt;;</a>
+<a name="22"><span class="lineNum">      22 </span>                :            :     using ExceptionHandler = std::function&lt;void(const std::exception_ptr&amp;)&gt;;</a>
+<a name="23"><span class="lineNum">      23 </span>                :            :     using Clock = std::chrono::steady_clock;//获取单调时间</a>
+<a name="24"><span class="lineNum">      24 </span>                :            :     using TimePoint = Clock::time_point;</a>
+<a name="25"><span class="lineNum">      25 </span>                :            : </a>
+<a name="26"><span class="lineNum">      26 </span>        [<span class="branchCov" title="Branch 0 was taken 27 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         27 :     TaskScheduler() = default;</span></a>
+<a name="27"><span class="lineNum">      27 </span>                :            :     ~TaskScheduler();</a>
+<a name="28"><span class="lineNum">      28 </span>                :            : </a>
+<a name="29"><span class="lineNum">      29 </span>                :            :     //禁止拷贝构造与赋值：锁不能拷贝</a>
+<a name="30"><span class="lineNum">      30 </span>                :            :     TaskScheduler(const TaskScheduler&amp;) = delete;</a>
+<a name="31"><span class="lineNum">      31 </span>                :            :     TaskScheduler&amp; operator=(const TaskScheduler&amp;) = delete;</a>
+<a name="32"><span class="lineNum">      32 </span>                :            :     TaskScheduler(TaskScheduler&amp;&amp;) = delete;</a>
+<a name="33"><span class="lineNum">      33 </span>                :            :     TaskScheduler&amp; operator=(TaskScheduler&amp;&amp;) = delete;</a>
+<a name="34"><span class="lineNum">      34 </span>                :            : </a>
+<a name="35"><span class="lineNum">      35 </span>                :            :     void start();</a>
+<a name="36"><span class="lineNum">      36 </span>                :            :     void stop();</a>
+<a name="37"><span class="lineNum">      37 </span>                :            :     //使用memory_order保证原子性，acquire保证读完前没有任何线程写</a>
+<a name="38"><span class="lineNum">      38 </span>                :<span class="lineCov">          2 :     bool isRunning()const noexcept{return running_.load(std::memory_order_acquire);};</span></a>
+<a name="39"><span class="lineNum">      39 </span>                :            : </a>
+<a name="40"><span class="lineNum">      40 </span>                :            :     //返回 false = 拒收（调度器跑过又被 stop 了）。</a>
+<a name="41"><span class="lineNum">      41 </span>                :            :     //但“从未 start() 时预提交”依旧接收并缓存，保证 SubmitBeforeStartIsNotLost 语义不变。</a>
+<a name="42"><span class="lineNum">      42 </span>                :            :     bool submit(TaskFnc fn);</a>
+<a name="43"><span class="lineNum">      43 </span>                :            :     TaskId runEvery(TaskFnc fn,std::uint32_t period_ms,int priority = 0);</a>
+<a name="44"><span class="lineNum">      44 </span>                :            :     TaskId runAfter(TaskFnc fn,std::uint32_t delay_ms,int priority = 0);</a>
+<a name="45"><span class="lineNum">      45 </span>                :            :     TaskId registerEvent(TaskFnc fn);</a>
+<a name="46"><span class="lineNum">      46 </span>                :            :     bool triggerEvent(TaskId id);</a>
+<a name="47"><span class="lineNum">      47 </span>                :            :     bool cancelTask(TaskId id);</a>
+<a name="48"><span class="lineNum">      48 </span>                :            :     void setExceptionHandler(const ExceptionHandler&amp; handler);</a>
+<a name="49"><span class="lineNum">      49 </span>                :            : </a>
+<a name="50"><span class="lineNum">      50 </span>                :            :     private:</a>
+<a name="51"><span class="lineNum">      51 </span>                :            :     struct TaskControlBlock{</a>
+<a name="52"><span class="lineNum">      52 </span>                :            :         TaskId id_;</a>
+<a name="53"><span class="lineNum">      53 </span>                :            :         TaskFnc fnc_;</a>
+<a name="54"><span class="lineNum">      54 </span>                :            :         TimePoint next_exec_time{};</a>
+<a name="55"><span class="lineNum">      55 </span>                :            :         std::uint32_t period_ms{};</a>
+<a name="56"><span class="lineNum">      56 </span>                :            :         int priority_;</a>
+<a name="57"><span class="lineNum">      57 </span>                :            :         bool periodic_{false};</a>
+<a name="58"><span class="lineNum">      58 </span>                :            :     };</a>
+<a name="59"><span class="lineNum">      59 </span>                :            : </a>
+<a name="60"><span class="lineNum">      60 </span>                :            :     using TimeKey = std::tuple&lt;TimePoint,int,TaskId&gt;;//设置比较等级：时间&gt;优先级&gt;任务id</a>
+<a name="61"><span class="lineNum">      61 </span>                :            : </a>
+<a name="62"><span class="lineNum">      62 </span>                :            :     std::map&lt;TimeKey,TaskControlBlock&gt; timer_task_;//红黑树按等级排序</a>
+<a name="63"><span class="lineNum">      63 </span>                :            :     std::unordered_map&lt;TaskId,TimeKey&gt; timer_index_;//哈希表支持反查找让查找删除从O(N) -&gt; O(logN)</a>
+<a name="64"><span class="lineNum">      64 </span>                :            :     std::unordered_map&lt;TaskId,TaskFnc&gt; event_task_;//事件任务表</a>
+<a name="65"><span class="lineNum">      65 </span>                :            :     ThreadSafeQueue&lt;TaskFnc&gt; ready_event_;//使用线程安全队列控制准备好的任务</a>
+<a name="66"><span class="lineNum">      66 </span>                :            :     </a>
+<a name="67"><span class="lineNum">      67 </span>                :            :     // ===== 锁纪律（只有一把锁 mutex_）=====</a>
+<a name="68"><span class="lineNum">      68 </span>                :            :     // 1) mutex_ 同时保护：timer_task_ / timer_index_ / event_task_ / exception_handler_ /</a>
+<a name="69"><span class="lineNum">      69 </span>                :            :     //    worker_thread_ / stopping_ / next_task_id_，并且它就是 cv_ 的互斥量。</a>
+<a name="70"><span class="lineNum">      70 </span>                :            :     // 2) 业务回调（invokeTask）和 condition_variable 的阻塞永远在 mutex_ 释放的状态下进行。</a>
+<a name="71"><span class="lineNum">      71 </span>                :            :     // 3) cv_ 的 notify_* 一律在同一把锁的保护下发出，杜绝“worker 刚判完谓词、还没真正阻塞”时</a>
+<a name="72"><span class="lineNum">      72 </span>                :            :     //    通知丢失导致的永久睡眠。</a>
+<a name="73"><span class="lineNum">      73 </span>                :            :     // 4) join() 必须在锁外：否则 runLoop 拿不到锁，永远退不出循环 -&gt; 自死锁。</a>
+<a name="74"><span class="lineNum">      74 </span>                :            :     std::atomic&lt;bool&gt; running_{false};</a>
+<a name="75"><span class="lineNum">      75 </span>                :            :     TaskId next_task_id_{1};</a>
+<a name="76"><span class="lineNum">      76 </span>                :            :     std::condition_variable cv_;</a>
+<a name="77"><span class="lineNum">      77 </span>                :            :     std::mutex mutex_;          // 唯一的一把锁</a>
+<a name="78"><span class="lineNum">      78 </span>                :            :     bool stopping_{false};      // 由 mutex_ 保护：stop() 正在锁外 join 时为 true，用来挡住并发的 start()</a>
+<a name="79"><span class="lineNum">      79 </span>                :            :     bool ever_started_{false};  // 由 mutex_ 保护：跑过一次后，再 submit() 就拒收</a>
+<a name="80"><span class="lineNum">      80 </span>                :            :     std::thread worker_thread_;</a>
+<a name="81"><span class="lineNum">      81 </span>                :            :     ExceptionHandler exception_handler_;</a>
+<a name="82"><span class="lineNum">      82 </span>                :            :     </a>
+<a name="83"><span class="lineNum">      83 </span>                :            :     void runLoop()noexcept;</a>
+<a name="84"><span class="lineNum">      84 </span>                :            :     //保证安全执行任务使用try-catch捕获异常防止系统崩溃</a>
+<a name="85"><span class="lineNum">      85 </span>                :            :     void invokeTask(const TaskFnc&amp; fn)noexcept;</a>
+<a name="86"><span class="lineNum">      86 </span>                :            :     //重新启动程序需要重新配置时间防止出现时间错乱</a>
+<a name="87"><span class="lineNum">      87 </span>                :            :     void rebaseTimerLocked();</a>
+<a name="88"><span class="lineNum">      88 </span>                :            : };</a>
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.14</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

@@ -1,6 +1,7 @@
 #include "vcm/can_frame.hpp"
 
 #include <cstring>
+#include <linux/can.h> 
 
 CanFrame CanFrame::fromRaw(const struct can_frame& raw) {
     CanFrame f;

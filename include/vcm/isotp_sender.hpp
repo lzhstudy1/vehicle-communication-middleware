@@ -1,13 +1,14 @@
 #pragma once 
 #include <chrono>
-#include"vcm/can_socket.hpp"
 #include<stdint.h>
+#include"vcm/ICanDriver.hpp"
 #include <vector>
 
+class ICanDriver;
 
 class IsoTpSender{
    public:
-   IsoTpSender(CanSocket &can_socket,uint32_t tx_id,uint32_t rx_id);
+   IsoTpSender(ICanDriver& can_,uint32_t tx_id,uint32_t rx_id);
    IsoTpSender(const IsoTpSender &) = delete;
    IsoTpSender& operator=(const IsoTpSender &) = delete;
    bool send(const std::vector<uint8_t> &payload,int timeout_ms = 1000);
@@ -24,7 +25,7 @@ class IsoTpSender{
    private:
    uint32_t tx_id;
    uint32_t rx_id;
-   CanSocket &can_socket_;
+   ICanDriver &can_;
 
    State state_ = State::Idle;
    

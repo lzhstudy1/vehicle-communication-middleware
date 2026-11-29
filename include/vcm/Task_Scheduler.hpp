@@ -64,19 +64,13 @@ class TaskScheduler{
     std::unordered_map<TaskId,TaskFnc> event_task_;//事件任务表
     ThreadSafeQueue<TaskFnc> ready_event_;//使用线程安全队列控制准备好的任务
     
-    // ===== 锁纪律（只有一把锁 mutex_）=====
-    // 1) mutex_ 同时保护：timer_task_ / timer_index_ / event_task_ / exception_handler_ /
-    //    worker_thread_ / stopping_ / next_task_id_，并且它就是 cv_ 的互斥量。
-    // 2) 业务回调（invokeTask）和 condition_variable 的阻塞永远在 mutex_ 释放的状态下进行。
-    // 3) cv_ 的 notify_* 一律在同一把锁的保护下发出，杜绝“worker 刚判完谓词、还没真正阻塞”时
-    //    通知丢失导致的永久睡眠。
-    // 4) join() 必须在锁外：否则 runLoop 拿不到锁，永远退不出循环 -> 自死锁。
+    
     std::atomic<bool> running_{false};
     TaskId next_task_id_{1};
     std::condition_variable cv_;
-    std::mutex mutex_;          // 唯一的一把锁
-    bool stopping_{false};      // 由 mutex_ 保护：stop() 正在锁外 join 时为 true，用来挡住并发的 start()
-    bool ever_started_{false};  // 由 mutex_ 保护：跑过一次后，再 submit() 就拒收
+    std::mutex mutex_;          
+    bool stopping_{false};     
+    bool ever_started_{false};  
     std::thread worker_thread_;
     ExceptionHandler exception_handler_;
     

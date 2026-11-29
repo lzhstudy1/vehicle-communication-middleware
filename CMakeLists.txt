@@ -20,7 +20,7 @@ if(ENABLE_TSAN AND ENABLE_COVERAGE)
     message(FATAL_ERROR "ENABLE_TSAN 与 ENABLE_COVERAGE 不能同时开启（插桩冲突）")
 endif()
 
-# ↓ 必须全局：否则 tests/app 不插桩，TSAN 只看到一半代码
+
 if(ENABLE_TSAN)
     add_compile_options(-fsanitize=thread -g)
     add_link_options(-fsanitize=thread)
@@ -29,6 +29,24 @@ endif()
 find_package(Threads REQUIRED)
 
 include(FetchContent)
+
+
+# 删多少个 build 目录都不用再下载。首次准备：scripts/fetch_deps.sh
+set(VCM_DEPS_CACHE "${CMAKE_SOURCE_DIR}/.deps" CACHE PATH "第三方依赖源码缓存目录")
+
+foreach(_dep nlohmann_json googletest)
+    string(TOUPPER "${_dep}" _dep_upper)
+    if(EXISTS "${VCM_DEPS_CACHE}/${_dep}-src/CMakeLists.txt")
+        set(FETCHCONTENT_SOURCE_DIR_${_dep_upper} "${VCM_DEPS_CACHE}/${_dep}-src"
+            CACHE PATH "复用本地缓存的 ${_dep} 源码（不联网）" FORCE)
+        message(STATUS "依赖 ${_dep}: 使用本地缓存 ${VCM_DEPS_CACHE}/${_dep}-src")
+    elseif(DEFINED FETCHCONTENT_SOURCE_DIR_${_dep_upper}
+           AND NOT EXISTS "${FETCHCONTENT_SOURCE_DIR_${_dep_upper}}")
+        # 缓存里残留着指向已删除目录的路径（rm -rf build 的后果），清掉它
+        message(STATUS "依赖 ${_dep}: 清除失效的 FETCHCONTENT_SOURCE_DIR 缓存")
+        unset(FETCHCONTENT_SOURCE_DIR_${_dep_upper} CACHE)
+    endif()
+endforeach()
 
 FetchContent_Declare(
    nlohmann_json

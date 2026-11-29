@@ -1,12 +1,12 @@
 #pragma once
 #include<stdint.h>
-#include"vcm/can_socket.hpp"
+#include"vcm/ICanDriver.hpp"
 #include<vector>
 #include<chrono>
 
 class IsoTpReceiver{//接收方
     public:
-        IsoTpReceiver(CanSocket& socket,uint32_t rx_id, uint32_t tx_id);
+        IsoTpReceiver(ICanDriver& can_,uint32_t rx_id, uint32_t tx_id);
         bool receive(std::vector<uint8_t>& out_payload, int timeout_ms = 1000);
 
         enum class State{
@@ -20,7 +20,7 @@ class IsoTpReceiver{//接收方
 
     private:
             static constexpr int MemoryPoolSize = 512;
-            CanSocket& can_socket_;
+            ICanDriver& can_;
             uint32_t rx_id_;
             uint32_t tx_id_;
             //rx_id我要接听什么标签的帧

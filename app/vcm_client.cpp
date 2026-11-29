@@ -22,7 +22,7 @@
 #include <thread>
 #include <vector>
 
-#include "vcm/can_socket.hpp"
+#include "vcm/socketcan_driver.hpp"
 #include "vcm/can_frame.hpp"
 #include "vcm/isotp_sender.hpp"
 #include "vcm/IsoTpReceiver.hpp"
@@ -57,7 +57,7 @@ static std::atomic<bool> g_keep_on{true};       // 用户是否允许保活
 //  不经过 IsoTpSender，避开它的状态机成员，天然无数据竞争。
 //  （write() 对 CAN raw socket 是整帧原子的，多线程 send 安全）
 // ============================================================
-static void keepAliveLoop(CanSocket& sock, int period_s) {
+static void keepAliveLoop(ICanDriver& sock, int period_s) {
     while (g_running) {
         // 分片睡眠，方便 quit 时快速退出
         for (int i = 0; i < period_s * 10 && g_running; ++i) {
@@ -239,14 +239,14 @@ static void cmdUnlock(IsoTpSender& tx, IsoTpReceiver& rx) {
 int main(int argc, char** argv) {
     const std::string iface = (argc > 1) ? argv[1] : "vcan0";
 
-    CanSocket sock;
+    SocketCANDriver sock;
     if (!sock.open(iface)) {
         std::cerr << "[ERR] 打开 " << iface
                   << " 失败，请先执行 ./setup_vcan0.sh " << iface << "\n";
         return -1;
     }
     // 只收 ECU 的响应，屏蔽自己请求的回环帧（vcan 会把帧广播回本机所有 socket）
-    sock.setFilter(TESTER_RX, 0x7FF);
+    sock.setFilter(CanFilter{TESTER_RX, 0x7FF});
 
     IsoTpSender   tx(sock, TESTER_TX, TESTER_RX);
     IsoTpReceiver rx(sock, TESTER_RX, TESTER_TX);

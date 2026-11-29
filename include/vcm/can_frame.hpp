@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <linux/can.h>
 
+struct can_frame;
 // 对 struct can_frame 的 C++ 封装
 // id 存储真实 ID，不含标志位
 struct CanFrame {

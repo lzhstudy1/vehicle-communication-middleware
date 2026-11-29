@@ -1,21 +1,3 @@
-// ---------------------------------------------------------------------------
-// UdsServer 行为测试（只测协议逻辑，不测线程模型本身）
-//
-// 驱动方式：TaskScheduler 每 10ms 调一次 UdsServer::poll()，与 app/main.cpp 完全一致。
-//
-// 早期版本每个用例自己写：
-//     std::thread ecu_thread([&]{ server.processLoop(); });
-//     ... 发请求、收响应 ...
-//     server.stop(); ecu_thread.join();
-// 问题有三个：
-//   1) processLoop 内部 receive(500) 阻塞，用例对时序敏感，慢且容易相互影响；
-//   2) 每个用例都要手动 stop + join，漏写就是线程泄漏，跑完还可能访问已析构对象；
-//   3) 驱动方式和生产代码不一致 —— 用线程手搭测过了，也不代表调度器驱动下是对的。
-//
-// 现在：一个 fixture 打开两个 socket、建好 ISO-TP 两端、建好 server、起一个调度器。
-// 用例体只剩"发请求 -> 断言响应"，没有任何线程管理代码。
-// ---------------------------------------------------------------------------
-
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -29,7 +11,7 @@
 
 #include "vcm/IsoTpReceiver.hpp"
 #include "vcm/Task_Scheduler.hpp"
-#include "vcm/can_socket.hpp"
+#include "vcm/socketcan_driver.hpp"
 #include "vcm/isotp_sender.hpp"
 #include "vcm/uds_server.hpp"
 
@@ -46,8 +28,8 @@ constexpr int kTimeoutMs    = 1000;   // 单次收发超时
 
 class UdsServerTest : public ::testing::Test {
 protected:
-    CanSocket ecu_socket;
-    CanSocket tester_socket;
+    SocketCANDriver ecu_socket;
+    SocketCANDriver tester_socket;
 
     std::unique_ptr<IsoTpSender>   ecu_tx;
     std::unique_ptr<IsoTpReceiver> ecu_rx;
@@ -58,7 +40,7 @@ protected:
         ASSERT_TRUE(ecu_socket.open("vcan0"));
         ASSERT_TRUE(tester_socket.open("vcan0"));
         // ECU 只关心 0x7E0：诊断请求帧 + 自己发多帧响应时收到的 FC 帧都在这条 ID 上
-        ASSERT_TRUE(ecu_socket.setFilter(kReqId, 0x7FF));
+        ASSERT_TRUE(ecu_socket.setFilter(CanFilter{kReqId, 0x7FF}));
 
         ecu_tx = std::make_unique<IsoTpSender>(ecu_socket, kRespId, kReqId);
         ecu_rx = std::make_unique<IsoTpReceiver>(ecu_socket, kReqId, kRespId);
@@ -500,7 +482,7 @@ TEST_F(UdsServerTest,AsyncLongTask_Nrc78ThenFinalResponse){
         if (f.size() == 3 && f[0] == 0x7F && f[2] == 0x78) { ++nrc78; continue; }
         if (!f.empty()) { final_resp = f; break; }
     }
-    EXPECT_EQ(nrc78, 1) << "0x78 重复发送，说明 last_nrc 没更新";//长任务执行
+    EXPECT_EQ(nrc78, 1);//长任务执行
     ASSERT_FALSE(final_resp.empty());
     EXPECT_EQ(final_resp, (std::vector<uint8_t>{0x71, 0x01, 0x02, 0x03}));
     EXPECT_FALSE(server->hasPedingAsync());

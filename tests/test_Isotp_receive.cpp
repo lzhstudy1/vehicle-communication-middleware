@@ -1,5 +1,6 @@
 #include<gtest/gtest.h>
 #include<vcm/IsoTpReceiver.hpp>
+#include<vcm/socketcan_driver.hpp>      // 测试要真实驱动，显式换成适配器（CanSocket 不再直接传给 ISO-TP）
 #include<thread>
 #include<chrono>
 #include<vcm/can_frame.hpp>
@@ -7,8 +8,8 @@
 
 class TestIsoTpReceive : public :: testing ::Test{
     protected:
-    CanSocket tx_socket;
-    CanSocket rx_socket;
+    SocketCANDriver tx_socket;
+    SocketCANDriver rx_socket;
 
     void SetUp(){
         ASSERT_TRUE(tx_socket.open("vcan0"));

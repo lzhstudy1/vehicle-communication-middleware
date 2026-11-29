@@ -1,10 +1,11 @@
 #include"vcm/isotp_sender.hpp"
+#include"vcm/ICanDriver.hpp"   // .cpp 要调用 can_.send()/receive()，必须看到完整类（hpp 里只有前向声明）
 #include"vcm/can_frame.hpp"
 #include<thread> //sleep_for()
 #include<iostream>
 
-IsoTpSender::IsoTpSender(CanSocket &can_socket,uint32_t tx_id,uint32_t rx_id)
-     : tx_id(tx_id), rx_id(rx_id), can_socket_(can_socket) {
+IsoTpSender::IsoTpSender(ICanDriver &can,uint32_t tx_id,uint32_t rx_id)
+     : tx_id(tx_id), rx_id(rx_id), can_(can) {
     resetState();
 }
 
@@ -63,7 +64,7 @@ bool IsoTpSender::sendSingleFrame(const std::vector<uint8_t> &payload){
         frame_.data[i] = 0x00;
     }
 
-    bool success = can_socket_.send(frame_);
+    bool success = can_.send(frame_);
 
     if(success){
         state_ = State::Done;
@@ -93,7 +94,7 @@ bool IsoTpSender::sendFirstFrame(const std::vector<uint8_t>& payload){
     }
     sent_length = 6;
 
-    bool success = can_socket_.send(frame_);
+    bool success = can_.send(frame_);
     if(success){
         state_ = State::WaitFC;
         return true;
@@ -112,7 +113,7 @@ bool IsoTpSender::waitFlowControl(int timeout_ms){
 
       if(cost > timeout_ms) return false;
 
-      if(!can_socket_.receive(frame_,100)){
+      if(!can_.receive(frame_,100)){
         continue;
       }else{
         if(frame_.id != rx_id) continue;
@@ -153,7 +154,7 @@ bool IsoTpSender::sendConsecutiveFrames(const std::vector<uint8_t>& payload,
                 frame_.data[i] = 0x00;
             }
         }
-        bool success = can_socket_.send(frame_);
+        bool success = can_.send(frame_);
         if(!success) {
             state_ = State::Error;
             return false;
