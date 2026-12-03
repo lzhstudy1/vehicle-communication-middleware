@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-11-26 18:34:08</td>
+            <td class="headerValue">2026-12-02 20:58:13</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntry">9</td>
@@ -90,9 +90,9 @@
 <a name="19"><span class="lineNum">      19 </span>                :<span class="lineCov">         83 : void DtcManager::clearDtcStatus(uint32_t code,uint8_t mask){</span></a>
 <a name="20"><span class="lineNum">      20 </span>        [<span class="branchCov" title="Branch 0 was taken 83 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         83 :     std::lock_guard&lt;std::mutex&gt; lock(mutex_);</span></a>
 <a name="21"><span class="lineNum">      21 </span>        [<span class="branchCov" title="Branch 0 was taken 83 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         83 :     auto it = std::find_if(dtc_list_.begin(),dtc_list_.end(),</span></a>
-<a name="22"><span class="lineNum">      22 </span>                :<span class="lineCov">       3043 :                         [code](const DtcRecord&amp; r){return r.code == code;});</span></a>
-<a name="23"><span class="lineNum">      23 </span>        [<span class="branchCov" title="Branch 0 was taken 64 times"> + </span><span class="branchCov" title="Branch 1 was taken 19 times"> + </span>]:<span class="lineCov">         83 :     if(it != dtc_list_.end()){</span></a>
-<a name="24"><span class="lineNum">      24 </span>                :<span class="lineCov">         64 :         it-&gt;status &amp;= ~mask;</span></a>
+<a name="22"><span class="lineNum">      22 </span>                :<span class="lineCov">       3242 :                         [code](const DtcRecord&amp; r){return r.code == code;});</span></a>
+<a name="23"><span class="lineNum">      23 </span>        [<span class="branchCov" title="Branch 0 was taken 82 times"> + </span><span class="branchCov" title="Branch 1 was taken 1 time"> + </span>]:<span class="lineCov">         83 :     if(it != dtc_list_.end()){</span></a>
+<a name="24"><span class="lineNum">      24 </span>                :<span class="lineCov">         82 :         it-&gt;status &amp;= ~mask;</span></a>
 <a name="25"><span class="lineNum">      25 </span>                :            :     }</a>
 <a name="26"><span class="lineNum">      26 </span>                :<span class="lineCov">         83 : }</span></a>
 <a name="27"><span class="lineNum">      27 </span>                :            : </a>

@@ -5,8 +5,8 @@
 #include<algorithm>
 #include<chrono>
 
-IsoTpReceiver::IsoTpReceiver(ICanDriver &can,uint32_t rx_id, uint32_t tx_id):
-   can_(can),rx_id_(rx_id),tx_id_(tx_id){
+IsoTpReceiver::IsoTpReceiver(ICanDriver &can,uint32_t rx_id, uint32_t tx_id, int poll_slice_ms):
+   can_(can),rx_id_(rx_id),tx_id_(tx_id),poll_slice_ms_(poll_slice_ms > 0 ? poll_slice_ms : 1){
         state_ = State::Idle;
 }
 
@@ -53,7 +53,7 @@ bool IsoTpReceiver::receive(std::vector<uint8_t>& out_payload,int timeout_ms){
             state_ = State::Error;
             return false;
         }
-            const int wait_ms = std::min(remaining, 100);
+            const int wait_ms = std::min(remaining, poll_slice_ms_);
             if(!can_.receive(frame,wait_ms))continue;
             if(frame.id != rx_id_) continue;
            

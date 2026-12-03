@@ -4,8 +4,9 @@
 #include<thread> //sleep_for()
 #include<iostream>
 
-IsoTpSender::IsoTpSender(ICanDriver &can,uint32_t tx_id,uint32_t rx_id)
-     : tx_id(tx_id), rx_id(rx_id), can_(can) {
+IsoTpSender::IsoTpSender(ICanDriver &can,uint32_t tx_id,uint32_t rx_id, int fc_poll_slice_ms)
+     : tx_id(tx_id), rx_id(rx_id), can_(can),
+       fc_poll_slice_ms_(fc_poll_slice_ms > 0 ? fc_poll_slice_ms : 1) {
     resetState();
 }
 
@@ -113,7 +114,7 @@ bool IsoTpSender::waitFlowControl(int timeout_ms){
 
       if(cost > timeout_ms) return false;
 
-      if(!can_.receive(frame_,100)){
+      if(!can_.receive(frame_,fc_poll_slice_ms_)){
         continue;
       }else{
         if(frame_.id != rx_id) continue;

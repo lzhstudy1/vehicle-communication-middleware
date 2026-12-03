@@ -8,6 +8,9 @@ add_library(vcm_core STATIC
      uds_server.cpp
      DTC_Manager.cpp
      Task_Scheduler.cpp
+     CanDispatcher.cpp
+     VehicleState.cpp
+     SignalMonitor.cpp
 )
 
 target_include_directories(vcm_core PUBLIC ${CMAKE_SOURCE_DIR}/include)

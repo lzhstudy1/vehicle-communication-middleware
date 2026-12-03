@@ -31,13 +31,13 @@
             <td class="headerValue">coverage.info</td>
             <td></td>
             <td class="headerItem">Lines:</td>
-            <td class="headerCovTableEntry">158</td>
+            <td class="headerCovTableEntry">164</td>
             <td class="headerCovTableEntry">179</td>
-            <td class="headerCovTableEntryMed">88.3 %</td>
+            <td class="headerCovTableEntryHi">91.6 %</td>
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-11-26 18:34:08</td>
+            <td class="headerValue">2026-12-02 20:58:13</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntry">15</td>
@@ -49,9 +49,9 @@
             <td></td>
             <td></td>
             <td class="headerItem">Branches:</td>
-            <td class="headerCovTableEntry">114</td>
+            <td class="headerCovTableEntry">118</td>
             <td class="headerCovTableEntry">195</td>
-            <td class="headerCovTableEntryLo">58.5 %</td>
+            <td class="headerCovTableEntryLo">60.5 %</td>
           </tr>
           <tr><td><img src="../glass.png" width=3 height=3 alt=""></td></tr>
         </table>
@@ -218,14 +218,14 @@
 <a name="146"><span class="lineNum">     146 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">          1 :     exception_handler_ = h;</span></a>
 <a name="147"><span class="lineNum">     147 </span>                :<span class="lineCov">          1 : }</span></a>
 <a name="148"><span class="lineNum">     148 </span>                :            : </a>
-<a name="149"><span class="lineNum">     149 </span>                :<span class="lineCov">        448 : void TaskScheduler::invokeTask(const TaskFnc&amp; fn) noexcept {</span></a>
-<a name="150"><span class="lineNum">     150 </span>  [<span class="branchCov" title="Branch 0 was taken 448 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 445 times"> + </span><span class="branchCov" title="Branch 3 was taken 3 times"> + </span>]:<span class="lineCov">        448 :     try { if (fn) fn(); }</span></a>
+<a name="149"><span class="lineNum">     149 </span>                :<span class="lineCov">        453 : void TaskScheduler::invokeTask(const TaskFnc&amp; fn) noexcept {</span></a>
+<a name="150"><span class="lineNum">     150 </span>  [<span class="branchCov" title="Branch 0 was taken 453 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 450 times"> + </span><span class="branchCov" title="Branch 3 was taken 3 times"> + </span>]:<span class="lineCov">        453 :     try { if (fn) fn(); }</span></a>
 <a name="151"><span class="lineNum">     151 </span>                :<span class="lineCov">          3 :     catch (...) {</span></a>
 <a name="152"><span class="lineNum">     152 </span>                :<span class="lineCov">          3 :         ExceptionHandler h;</span></a>
 <a name="153"><span class="lineNum">     153 </span>                :<span class="lineCov">          3 :         { std::lock_guard&lt;std::mutex&gt; lock(mutex_); h = exception_handler_; }   // 锁内拷贝</span></a>
 <a name="154"><span class="lineNum">     154 </span>  [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 3 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span>]:<span class="lineCov">          3 :         if (h) { try { h(std::current_exception()); } catch (...) {} }</span></a>
 <a name="155"><span class="lineNum">     155 </span>                :<span class="lineCov">          3 :     }</span></a>
-<a name="156"><span class="lineNum">     156 </span>                :<span class="lineCov">        448 : }</span></a>
+<a name="156"><span class="lineNum">     156 </span>                :<span class="lineCov">        453 : }</span></a>
 <a name="157"><span class="lineNum">     157 </span>                :            : </a>
 <a name="158"><span class="lineNum">     158 </span>                :            : </a>
 <a name="159"><span class="lineNum">     159 </span>                :<span class="lineCov">         29 : void TaskScheduler::runLoop() noexcept {</span></a>
@@ -234,11 +234,11 @@
 <a name="162"><span class="lineNum">     162 </span>                :            :     // unique_lock 声明在 try 内部：栈展开时会先析构它释放锁，再进 catch，不会带着锁进 catch。</a>
 <a name="163"><span class="lineNum">     163 </span>                :            :     try{</a>
 <a name="164"><span class="lineNum">     164 </span>        [<span class="branchCov" title="Branch 0 was taken 29 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         29 :         std::unique_lock&lt;std::mutex&gt; lock(mutex_);</span></a>
-<a name="165"><span class="lineNum">     165 </span>        [<span class="branchCov" title="Branch 0 was taken 858 times"> + </span><span class="branchCov" title="Branch 1 was taken 28 times"> + </span>]:<span class="lineCov">        886 :         while(running_.load(std::memory_order_acquire)){</span></a>
-<a name="166"><span class="lineNum">     166 </span>                :<span class="lineCov">        858 :             std::uint32_t handle = 0;</span></a>
-<a name="167"><span class="lineNum">     167 </span>                :<span class="lineCov">        858 :             TaskFnc fn;</span></a>
-<a name="168"><span class="lineNum">     168 </span>  [<span class="branchCov" title="Branch 0 was taken 889 times"> + </span><span class="branchCov" title="Branch 1 was taken 3 times"> + </span><span class="branchCov" title="Branch 2 was taken 889 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span> :<span class="lineCov">        892 :             while(handle &lt; MaxEventPerCycle &amp;&amp; (ready_event_.try_pop(fn))){//发送正常任务</span></a>
-<span class="lineNum">         </span>   <span class="branchCov" title="Branch 4 was taken 35 times"> + </span><span class="branchCov" title="Branch 5 was taken 854 times"> + </span><span class="branchCov" title="Branch 6 was taken 35 times"> + </span><span class="branchCov" title="Branch 7 was taken 857 times"> + </span>]
+<a name="165"><span class="lineNum">     165 </span>        [<span class="branchCov" title="Branch 0 was taken 867 times"> + </span><span class="branchCov" title="Branch 1 was taken 28 times"> + </span>]:<span class="lineCov">        895 :         while(running_.load(std::memory_order_acquire)){</span></a>
+<a name="166"><span class="lineNum">     166 </span>                :<span class="lineCov">        867 :             std::uint32_t handle = 0;</span></a>
+<a name="167"><span class="lineNum">     167 </span>                :<span class="lineCov">        867 :             TaskFnc fn;</span></a>
+<a name="168"><span class="lineNum">     168 </span>  [<span class="branchCov" title="Branch 0 was taken 898 times"> + </span><span class="branchCov" title="Branch 1 was taken 3 times"> + </span><span class="branchCov" title="Branch 2 was taken 898 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span> :<span class="lineCov">        901 :             while(handle &lt; MaxEventPerCycle &amp;&amp; (ready_event_.try_pop(fn))){//发送正常任务</span></a>
+<span class="lineNum">         </span>   <span class="branchCov" title="Branch 4 was taken 35 times"> + </span><span class="branchCov" title="Branch 5 was taken 863 times"> + </span><span class="branchCov" title="Branch 6 was taken 35 times"> + </span><span class="branchCov" title="Branch 7 was taken 866 times"> + </span>]
 <a name="169"><span class="lineNum">     169 </span>                :<span class="lineCov">         35 :                 ++handle;</span></a>
 <a name="170"><span class="lineNum">     170 </span>        [<span class="branchCov" title="Branch 0 was taken 35 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         35 :                 lock.unlock();</span></a>
 <a name="171"><span class="lineNum">     171 </span>                :<span class="lineCov">         35 :                 invokeTask(fn);</span></a>
@@ -247,59 +247,59 @@
 <a name="174"><span class="lineNum">     174 </span>                :            :             }</a>
 <a name="175"><span class="lineNum">     175 </span>                :            :             // [BUG-FIX 5] 已请求停止就不再进行派发：原来 break 只跳出内层事件循环，</a>
 <a name="176"><span class="lineNum">     176 </span>                :            :             // 会继续落到下面的定时任务分支，导致 stop() 之后还会跑业务代码。</a>
-<a name="177"><span class="lineNum">     177 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 857 times"> + </span>]:<span class="lineCov">        858 :             if(!running_.load(std::memory_order_acquire)) break;</span></a>
+<a name="177"><span class="lineNum">     177 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 866 times"> + </span>]:<span class="lineCov">        867 :             if(!running_.load(std::memory_order_acquire)) break;</span></a>
 <a name="178"><span class="lineNum">     178 </span>                :            : </a>
 <a name="179"><span class="lineNum">     179 </span>                :            :             //发送定时任务</a>
-<a name="180"><span class="lineNum">     180 </span>        [<span class="branchCov" title="Branch 0 was taken 852 times"> + </span><span class="branchCov" title="Branch 1 was taken 5 times"> + </span>]:<span class="lineCov">        857 :             if(!timer_task_.empty()){</span></a>
-<a name="181"><span class="lineNum">     181 </span>                :<span class="lineCov">        852 :                 auto it = timer_task_.begin();</span></a>
-<a name="182"><span class="lineNum">     182 </span>                :<span class="lineCov">        852 :                 const TimePoint due = std::get&lt;0&gt;(it-&gt;first);//get&lt;0&gt;获取第一个元素</span></a>
+<a name="180"><span class="lineNum">     180 </span>        [<span class="branchCov" title="Branch 0 was taken 861 times"> + </span><span class="branchCov" title="Branch 1 was taken 5 times"> + </span>]:<span class="lineCov">        866 :             if(!timer_task_.empty()){</span></a>
+<a name="181"><span class="lineNum">     181 </span>                :<span class="lineCov">        861 :                 auto it = timer_task_.begin();</span></a>
+<a name="182"><span class="lineNum">     182 </span>                :<span class="lineCov">        861 :                 const TimePoint due = std::get&lt;0&gt;(it-&gt;first);//get&lt;0&gt;获取第一个元素</span></a>
 <a name="183"><span class="lineNum">     183 </span>                :            : </a>
-<a name="184"><span class="lineNum">     184 </span>  [<span class="branchCov" title="Branch 0 was taken 852 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 439 times"> + </span><span class="branchCov" title="Branch 3 was taken 413 times"> + </span>]:<span class="lineCov">        852 :                 if(due &gt; Clock::now()){//没有到达处理时间先睡觉</span></a>
-<a name="185"><span class="lineNum">     185 </span>        [<span class="branchCov" title="Branch 0 was taken 439 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        439 :                     cv_.wait_until(lock,due,[this]{</span></a>
-<a name="186"><span class="lineNum">     186 </span>  [<span class="branchCov" title="Branch 0 was taken 854 times"> + </span><span class="branchCov" title="Branch 1 was taken 23 times"> + </span><span class="branchCov" title="Branch 2 was taken 2 times"> + </span><span class="branchCov" title="Branch 3 was taken 852 times"> + </span>]:<span class="lineCov">        877 :                         return !running_.load(std::memory_order_acquire) || !ready_event_.empty();});</span></a>
-<a name="187"><span class="lineNum">     187 </span>                :<span class="lineCov">        439 :                     continue;</span></a>
-<a name="188"><span class="lineNum">     188 </span>                :<span class="lineCov">        439 :                 }</span></a>
-<a name="189"><span class="lineNum">     189 </span>        [<span class="branchCov" title="Branch 0 was taken 413 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        413 :                 auto node = timer_task_.extract(it);//搬走节点</span></a>
-<a name="190"><span class="lineNum">     190 </span>                :<span class="lineCov">        413 :                 TaskControlBlock tcb = std::move(node.mapped());//赋值</span></a>
+<a name="184"><span class="lineNum">     184 </span>  [<span class="branchCov" title="Branch 0 was taken 861 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 443 times"> + </span><span class="branchCov" title="Branch 3 was taken 418 times"> + </span>]:<span class="lineCov">        861 :                 if(due &gt; Clock::now()){//没有到达处理时间先睡觉</span></a>
+<a name="185"><span class="lineNum">     185 </span>        [<span class="branchCov" title="Branch 0 was taken 443 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        443 :                     cv_.wait_until(lock,due,[this]{</span></a>
+<a name="186"><span class="lineNum">     186 </span>  [<span class="branchCov" title="Branch 0 was taken 863 times"> + </span><span class="branchCov" title="Branch 1 was taken 22 times"> + </span><span class="branchCov" title="Branch 2 was taken 2 times"> + </span><span class="branchCov" title="Branch 3 was taken 861 times"> + </span>]:<span class="lineCov">        885 :                         return !running_.load(std::memory_order_acquire) || !ready_event_.empty();});</span></a>
+<a name="187"><span class="lineNum">     187 </span>                :<span class="lineCov">        443 :                     continue;</span></a>
+<a name="188"><span class="lineNum">     188 </span>                :<span class="lineCov">        443 :                 }</span></a>
+<a name="189"><span class="lineNum">     189 </span>        [<span class="branchCov" title="Branch 0 was taken 418 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        418 :                 auto node = timer_task_.extract(it);//搬走节点</span></a>
+<a name="190"><span class="lineNum">     190 </span>                :<span class="lineCov">        418 :                 TaskControlBlock tcb = std::move(node.mapped());//赋值</span></a>
 <a name="191"><span class="lineNum">     191 </span>                :            : </a>
-<a name="192"><span class="lineNum">     192 </span>        [<span class="branchCov" title="Branch 0 was taken 413 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        413 :                 lock.unlock();</span></a>
-<a name="193"><span class="lineNum">     193 </span>                :<span class="lineCov">        413 :                 invokeTask(tcb.fnc_);//执行</span></a>
-<a name="194"><span class="lineNum">     194 </span>        [<span class="branchCov" title="Branch 0 was taken 413 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        413 :                 lock.lock();</span></a>
+<a name="192"><span class="lineNum">     192 </span>        [<span class="branchCov" title="Branch 0 was taken 418 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        418 :                 lock.unlock();</span></a>
+<a name="193"><span class="lineNum">     193 </span>                :<span class="lineCov">        418 :                 invokeTask(tcb.fnc_);//执行</span></a>
+<a name="194"><span class="lineNum">     194 </span>        [<span class="branchCov" title="Branch 0 was taken 418 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        418 :                 lock.lock();</span></a>
 <a name="195"><span class="lineNum">     195 </span>                :            :                 //判断是否是周期的，重新计算next_exec_time，重新插入</a>
 <a name="196"><span class="lineNum">     196 </span>                :            : </a>
-<a name="197"><span class="lineNum">     197 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 413 times"> + </span>]:<span class="lineCov">        413 :                 if(!running_.load(std::memory_order_acquire)){</span></a>
+<a name="197"><span class="lineNum">     197 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 417 times"> + </span>]:<span class="lineCov">        418 :                 if(!running_.load(std::memory_order_acquire)){</span></a>
 <a name="198"><span class="lineNum">     198 </span>                :            :                     // [BUG-FIX 6] 停止请求恰好在“执行中”到达：</a>
 <a name="199"><span class="lineNum">     199 </span>                :            :                     // 周期任务挂回表里，交给 start() 的 rebaseTimerLocked() 重新对齐，</a>
 <a name="200"><span class="lineNum">     200 </span>                :            :                     // 否则这个任务会从 timer_task_ 里永久消失（静默丢任务）；</a>
 <a name="201"><span class="lineNum">     201 </span>                :            :                     // 一次性任务视为已执行完毕，清掉反查表残留。</a>
-<a name="202"><span class="lineNum">     202 </span>        [<span class="branchNoExec" title="Branch 0 was not executed"> # </span><span class="branchNoExec" title="Branch 1 was not executed"> # </span>]:<span class="lineNoCov">          0 :                     if(tcb.periodic_){</span></a>
-<a name="203"><span class="lineNum">     203 </span>                :<span class="lineNoCov">          0 :                         const TimeKey key = {tcb.next_exec_time,tcb.priority_,tcb.id_};</span></a>
-<a name="204"><span class="lineNum">     204 </span>        [<span class="branchNoExec" title="Branch 0 was not executed"> # </span><span class="branchNoExec" title="Branch 1 was not executed"> # </span>]:<span class="lineNoCov">          0 :                         timer_index_[tcb.id_] = key;</span></a>
-<a name="205"><span class="lineNum">     205 </span>        [<span class="branchNoExec" title="Branch 0 was not executed"> # </span><span class="branchNoExec" title="Branch 1 was not executed"> # </span>]:<span class="lineNoCov">          0 :                         timer_task_.emplace(key,std::move(tcb));</span></a>
+<a name="202"><span class="lineNum">     202 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">          1 :                     if(tcb.periodic_){</span></a>
+<a name="203"><span class="lineNum">     203 </span>                :<span class="lineCov">          1 :                         const TimeKey key = {tcb.next_exec_time,tcb.priority_,tcb.id_};</span></a>
+<a name="204"><span class="lineNum">     204 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">          1 :                         timer_index_[tcb.id_] = key;</span></a>
+<a name="205"><span class="lineNum">     205 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">          1 :                         timer_task_.emplace(key,std::move(tcb));</span></a>
 <a name="206"><span class="lineNum">     206 </span>                :            :                     }else{</a>
 <a name="207"><span class="lineNum">     207 </span>        [<span class="branchNoExec" title="Branch 0 was not executed"> # </span><span class="branchNoExec" title="Branch 1 was not executed"> # </span>]:<span class="lineNoCov">          0 :                         timer_index_.erase(tcb.id_);</span></a>
 <a name="208"><span class="lineNum">     208 </span>                :            :                     }</a>
-<a name="209"><span class="lineNum">     209 </span>                :<span class="lineNoCov">          0 :                     continue;</span></a>
-<a name="210"><span class="lineNum">     210 </span>                :<span class="lineNoCov">          0 :                 }</span></a>
+<a name="209"><span class="lineNum">     209 </span>                :<span class="lineCov">          1 :                     continue;</span></a>
+<a name="210"><span class="lineNum">     210 </span>                :<span class="lineCov">          1 :                 }</span></a>
 <a name="211"><span class="lineNum">     211 </span>                :            : </a>
-<a name="212"><span class="lineNum">     212 </span>        [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchCov" title="Branch 1 was taken 1 time"> + </span>]:<span class="lineCov">        413 :                 if(tcb.periodic_){</span></a>
-<a name="213"><span class="lineNum">     213 </span>        [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        412 :                     auto it_index = timer_index_.find(tcb.id_);</span></a>
+<a name="212"><span class="lineNum">     212 </span>        [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchCov" title="Branch 1 was taken 1 time"> + </span>]:<span class="lineCov">        417 :                 if(tcb.periodic_){</span></a>
+<a name="213"><span class="lineNum">     213 </span>        [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        416 :                     auto it_index = timer_index_.find(tcb.id_);</span></a>
 <a name="214"><span class="lineNum">     214 </span>                :            : </a>
-<a name="215"><span class="lineNum">     215 </span>        [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        412 :                     if(it_index != timer_index_.end()){</span></a>
+<a name="215"><span class="lineNum">     215 </span>        [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        416 :                     if(it_index != timer_index_.end()){</span></a>
 <a name="216"><span class="lineNum">     216 </span>                :            : </a>
-<a name="217"><span class="lineNum">     217 </span>                :<span class="lineCov">        412 :                         const auto period = std::chrono::milliseconds(tcb.period_ms);</span></a>
-<a name="218"><span class="lineNum">     218 </span>        [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        412 :                         TimePoint next = tcb.next_exec_time + period;</span></a>
-<a name="219"><span class="lineNum">     219 </span>                :<span class="lineCov">        412 :                         TimePoint now = Clock::now();</span></a>
+<a name="217"><span class="lineNum">     217 </span>                :<span class="lineCov">        416 :                         const auto period = std::chrono::milliseconds(tcb.period_ms);</span></a>
+<a name="218"><span class="lineNum">     218 </span>        [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        416 :                         TimePoint next = tcb.next_exec_time + period;</span></a>
+<a name="219"><span class="lineNum">     219 </span>                :<span class="lineCov">        416 :                         TimePoint now = Clock::now();</span></a>
 <a name="220"><span class="lineNum">     220 </span>                :            : </a>
-<a name="221"><span class="lineNum">     221 </span>  [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 341 times"> + </span><span class="branchCov" title="Branch 3 was taken 71 times"> + </span> :<span class="lineCov">        412 :                         if(next &lt;= now) next = now + period;//如果执行时间大于周期就选择等下次不能让别的任务饿死</span></a>
-<span class="lineNum">         </span>         <span class="branchCov" title="Branch 4 was taken 341 times"> + </span><span class="branchNoCov" title="Branch 5 was not taken"> - </span>]
+<a name="221"><span class="lineNum">     221 </span>  [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 345 times"> + </span><span class="branchCov" title="Branch 3 was taken 71 times"> + </span> :<span class="lineCov">        416 :                         if(next &lt;= now) next = now + period;//如果执行时间大于周期就选择等下次不能让别的任务饿死</span></a>
+<span class="lineNum">         </span>         <span class="branchCov" title="Branch 4 was taken 345 times"> + </span><span class="branchNoCov" title="Branch 5 was not taken"> - </span>]
 <a name="222"><span class="lineNum">     222 </span>                :            : </a>
-<a name="223"><span class="lineNum">     223 </span>                :<span class="lineCov">        412 :                         tcb.next_exec_time = next;</span></a>
-<a name="224"><span class="lineNum">     224 </span>                :<span class="lineCov">        412 :                         const TimeKey key = {next,tcb.priority_,tcb.id_};</span></a>
-<a name="225"><span class="lineNum">     225 </span>        [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        412 :                         timer_index_[tcb.id_] = key;</span></a>
-<a name="226"><span class="lineNum">     226 </span>        [<span class="branchCov" title="Branch 0 was taken 412 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        412 :                         timer_task_.emplace(key,std::move(tcb));</span></a>
-<a name="227"><span class="lineNum">     227 </span>                :<span class="lineCov">        412 :                         continue;</span></a>
-<a name="228"><span class="lineNum">     228 </span>                :<span class="lineCov">        412 :                     }</span></a>
+<a name="223"><span class="lineNum">     223 </span>                :<span class="lineCov">        416 :                         tcb.next_exec_time = next;</span></a>
+<a name="224"><span class="lineNum">     224 </span>                :<span class="lineCov">        416 :                         const TimeKey key = {next,tcb.priority_,tcb.id_};</span></a>
+<a name="225"><span class="lineNum">     225 </span>        [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        416 :                         timer_index_[tcb.id_] = key;</span></a>
+<a name="226"><span class="lineNum">     226 </span>        [<span class="branchCov" title="Branch 0 was taken 416 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">        416 :                         timer_task_.emplace(key,std::move(tcb));</span></a>
+<a name="227"><span class="lineNum">     227 </span>                :<span class="lineCov">        416 :                         continue;</span></a>
+<a name="228"><span class="lineNum">     228 </span>                :<span class="lineCov">        416 :                     }</span></a>
 <a name="229"><span class="lineNum">     229 </span>                :            :                     // 索引已被 cancelTask 摘走：说明执行期间被取消，走下面的清尾</a>
 <a name="230"><span class="lineNum">     230 </span>                :            :                 }</a>
 <a name="231"><span class="lineNum">     231 </span>                :            :                 // [BUG-FIX 7] 一次性任务执行完（以及执行期间被取消的周期任务）必须清掉反查表。</a>
@@ -307,14 +307,14 @@
 <a name="233"><span class="lineNum">     233 </span>                :            :                 // 里残留一条，越跑越大，而且 cancelTask 会对已执行完的任务错误返回 true。</a>
 <a name="234"><span class="lineNum">     234 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">          1 :                 timer_index_.erase(tcb.id_);</span></a>
 <a name="235"><span class="lineNum">     235 </span>                :<span class="lineCov">          1 :                 continue;</span></a>
-<a name="236"><span class="lineNum">     236 </span>                :<span class="lineCov">        413 :             }</span></a>
+<a name="236"><span class="lineNum">     236 </span>                :<span class="lineCov">        418 :             }</span></a>
 <a name="237"><span class="lineNum">     237 </span>                :            :             //没事睡觉</a>
 <a name="238"><span class="lineNum">     238 </span>        [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">          5 :             cv_.wait(lock,[this]{</span></a>
 <a name="239"><span class="lineNum">     239 </span>                :<span class="lineCov">         10 :                 return !running_.load(std::memory_order_acquire) ||</span></a>
 <a name="240"><span class="lineNum">     240 </span>  [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchCov" title="Branch 1 was taken 5 times"> + </span><span class="branchCov" title="Branch 2 was taken 5 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span> :<span class="lineCov">         10 :                 !ready_event_.empty() || !timer_task_.empty();</span></a>
 <span class="lineNum">         </span>         <span class="branchNoCov" title="Branch 4 was not taken"> - </span><span class="branchCov" title="Branch 5 was taken 5 times"> + </span>]
 <a name="241"><span class="lineNum">     241 </span>                :            :             });</a>
-<a name="242"><span class="lineNum">     242 </span>     [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchCov" title="Branch 1 was taken 1 time"> + </span><span class="branchCov" title="Branch 2 was taken 852 times"> + </span>]:<span class="lineCov">        858 :         }</span></a>
+<a name="242"><span class="lineNum">     242 </span>     [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchCov" title="Branch 1 was taken 1 time"> + </span><span class="branchCov" title="Branch 2 was taken 861 times"> + </span>]:<span class="lineCov">        867 :         }</span></a>
 <a name="243"><span class="lineNum">     243 </span>                :<span class="lineCov">         29 :     }catch(...){</span></a>
 <a name="244"><span class="lineNum">     244 </span>                :            :         // 内部致命错误：交给用户注册的异常处理器，并把自己标记为已停止。</a>
 <a name="245"><span class="lineNum">     245 </span>                :            :         // worker_thread_ 仍保持可 join，外部 stop()/析构会正常 join 收尾。</a>

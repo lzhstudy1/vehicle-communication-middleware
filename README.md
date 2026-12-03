@@ -31,7 +31,7 @@
 +---------------------------------------------------+
 |           SocketCAN (CanSocket / CanFrame)        |
 +---------------------------------------------------+
-|  Foundation (Logger / LockFree RingBuffer / CMake)|
+|            Foundation (Logger / CMake)            |
 +---------------------------------------------------+
 ```
 
@@ -41,7 +41,7 @@
 vcm/
 ├── app/          # 主程序（端到端集成演示）
 ├── include/vcm/  # 核心头文件
-├── src/          # 核心源文件 (SocketCAN, ISO-TP, DBC, Logger, RingBuffer)
+├── src/          # 核心源文件 (SocketCAN, ISO-TP, DBC, Logger)
 ├── tests/        # Google Test 单元测试代码
 ├── dbc/          # DBC 数据库及自动生成的 JSON 文件
 ├── scripts/      # Python 辅助脚本 (DBC转JSON)

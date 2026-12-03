@@ -81,6 +81,30 @@ if(GENERATE_JSON)
    add_custom_target(generate_json ALL DEPENDS ${CMAKE_SOURCE_DIR}/config/vehicle.json)
 endif()
 
+
+option(GENERATE_SIGNALS "Run Python script to generate can_signals.hpp" ON)
+if(GENERATE_SIGNALS)
+   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+   set(VCM_GEN_DIR ${CMAKE_BINARY_DIR}/generated)
+   add_custom_command(
+      OUTPUT ${VCM_GEN_DIR}/can_signals.hpp
+      COMMAND ${CMAKE_COMMAND} -E make_directory ${VCM_GEN_DIR}
+      COMMAND ${Python3_EXECUTABLE}
+              ${CMAKE_SOURCE_DIR}/scripts/dbc_generator.py
+              ${CMAKE_SOURCE_DIR}/config/vehicle.dbc
+              ${VCM_GEN_DIR}/can_signals.hpp
+      DEPENDS
+              ${CMAKE_SOURCE_DIR}/scripts/dbc_generator.py
+              ${CMAKE_SOURCE_DIR}/config/vehicle.dbc
+      COMMENT "Generate can_signals.hpp from vehicle.dbc"
+      VERBATIM
+   )
+   add_custom_target(generate_signals ALL DEPENDS ${VCM_GEN_DIR}/can_signals.hpp)
+   set(VCM_GENERATED_INCLUDE_DIR ${VCM_GEN_DIR} CACHE INTERNAL "generated headers include dir")
+else()
+   unset(VCM_GENERATED_INCLUDE_DIR CACHE)
+endif()
+
 # ---- 目标定义顺序：被依赖的 src 必须先于 tests / app ----
 add_subdirectory(src)
 add_subdirectory(app)

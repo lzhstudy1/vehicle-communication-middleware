@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-11-26 18:34:08</td>
+            <td class="headerValue">2026-12-02 20:58:13</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntry">8</td>
@@ -79,22 +79,22 @@
 <a name="8"><span class="lineNum">       8 </span>                :            : class RingBuffer{</a>
 <a name="9"><span class="lineNum">       9 </span>                :            :     static_assert((capacity &gt; 0) &amp;&amp; ((capacity &amp; (capacity - 1)) == 0));</a>
 <a name="10"><span class="lineNum">      10 </span>                :            :     public:</a>
-<a name="11"><span class="lineNum">      11 </span>                :<span class="lineCov">     102822 :     bool push(T value){</span></a>
-<a name="12"><span class="lineNum">      12 </span>                :<span class="lineCov">     102822 :         size_t r = read_idx.load(std::memory_order_acquire);</span></a>
-<a name="13"><span class="lineNum">      13 </span>                :<span class="lineCov">     102822 :         size_t w = write_idx.load(std::memory_order_acquire);</span></a>
+<a name="11"><span class="lineNum">      11 </span>                :<span class="lineCov">     109450 :     bool push(T value){</span></a>
+<a name="12"><span class="lineNum">      12 </span>                :<span class="lineCov">     109450 :         size_t r = read_idx.load(std::memory_order_acquire);</span></a>
+<a name="13"><span class="lineNum">      13 </span>                :<span class="lineCov">     109450 :         size_t w = write_idx.load(std::memory_order_acquire);</span></a>
 <a name="14"><span class="lineNum">      14 </span>                :            : </a>
-<a name="15"><span class="lineNum">      15 </span>        [<span class="branchCov" title="Branch 0 was taken 2669 times"> + </span><span class="branchCov" title="Branch 1 was taken 100153 times"> + </span>]:<span class="lineCov">     102822 :         if(((w + 1) &amp; MASK) == r)return false;// 缓冲区满，放弃写入</span></a>
+<a name="15"><span class="lineNum">      15 </span>        [<span class="branchCov" title="Branch 0 was taken 9297 times"> + </span><span class="branchCov" title="Branch 1 was taken 100153 times"> + </span>]:<span class="lineCov">     109450 :         if(((w + 1) &amp; MASK) == r)return false;// 缓冲区满，放弃写入</span></a>
 <a name="16"><span class="lineNum">      16 </span>                :            : </a>
 <a name="17"><span class="lineNum">      17 </span>                :<span class="lineCov">     100153 :         buffer_[w] = value;// 将数据写入写索引位置</span></a>
 <a name="18"><span class="lineNum">      18 </span>                :<span class="lineCov">     100153 :         write_idx.store((w + 1) &amp; MASK,std::memory_order_release);// 更新写索引（循环寻址）</span></a>
 <a name="19"><span class="lineNum">      19 </span>                :<span class="lineCov">     100153 :         return true;</span></a>
 <a name="20"><span class="lineNum">      20 </span>                :            :     }</a>
 <a name="21"><span class="lineNum">      21 </span>                :            : </a>
-<a name="22"><span class="lineNum">      22 </span>                :<span class="lineCov">     103182 :     bool pop(T&amp; value){</span></a>
-<a name="23"><span class="lineNum">      23 </span>                :<span class="lineCov">     103182 :        size_t r = read_idx.load(std::memory_order_acquire);</span></a>
-<a name="24"><span class="lineNum">      24 </span>                :<span class="lineCov">     103182 :        size_t w = write_idx.load(std::memory_order_acquire);</span></a>
+<a name="22"><span class="lineNum">      22 </span>                :<span class="lineCov">     100466 :     bool pop(T&amp; value){</span></a>
+<a name="23"><span class="lineNum">      23 </span>                :<span class="lineCov">     100466 :        size_t r = read_idx.load(std::memory_order_acquire);</span></a>
+<a name="24"><span class="lineNum">      24 </span>                :<span class="lineCov">     100466 :        size_t w = write_idx.load(std::memory_order_acquire);</span></a>
 <a name="25"><span class="lineNum">      25 </span>                :            : </a>
-<a name="26"><span class="lineNum">      26 </span>        [<span class="branchCov" title="Branch 0 was taken 3029 times"> + </span><span class="branchCov" title="Branch 1 was taken 100153 times"> + </span>]:<span class="lineCov">     103182 :        if(w == r) return false;</span></a>
+<a name="26"><span class="lineNum">      26 </span>        [<span class="branchCov" title="Branch 0 was taken 313 times"> + </span><span class="branchCov" title="Branch 1 was taken 100153 times"> + </span>]:<span class="lineCov">     100466 :        if(w == r) return false;</span></a>
 <a name="27"><span class="lineNum">      27 </span>                :            : </a>
 <a name="28"><span class="lineNum">      28 </span>                :<span class="lineCov">     100153 :        value = buffer_[r];</span></a>
 <a name="29"><span class="lineNum">      29 </span>                :<span class="lineCov">     100153 :        read_idx.store((r + 1) &amp; MASK,std::memory_order_release);</span></a>

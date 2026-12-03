@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-11-26 18:34:08</td>
+            <td class="headerValue">2026-12-02 20:58:13</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntry">4</td>
@@ -76,10 +76,10 @@
 <a name="5"><span class="lineNum">       5 </span>                :            : #include&lt;algorithm&gt;</a>
 <a name="6"><span class="lineNum">       6 </span>                :            : #include&lt;chrono&gt;</a>
 <a name="7"><span class="lineNum">       7 </span>                :            : </a>
-<a name="8"><span class="lineNum">       8 </span>                :<span class="lineCov">         75 : IsoTpReceiver::IsoTpReceiver(CanSocket&amp; socket,uint32_t rx_id, uint32_t tx_id):</span></a>
-<a name="9"><span class="lineNum">       9 </span>                :<span class="lineCov">         75 :     can_socket_(socket),rx_id_(rx_id),tx_id_(tx_id){</span></a>
-<a name="10"><span class="lineNum">      10 </span>                :<span class="lineCov">         75 :         state_ = State::Idle;</span></a>
-<a name="11"><span class="lineNum">      11 </span>                :<span class="lineCov">         75 : }</span></a>
+<a name="8"><span class="lineNum">       8 </span>                :<span class="lineCov">         76 : IsoTpReceiver::IsoTpReceiver(ICanDriver &amp;can,uint32_t rx_id, uint32_t tx_id, int poll_slice_ms):</span></a>
+<a name="9"><span class="lineNum">       9 </span>                :<span class="lineCov">         76 :    can_(can),rx_id_(rx_id),tx_id_(tx_id),poll_slice_ms_(poll_slice_ms &gt; 0 ? poll_slice_ms : 1){</span></a>
+<a name="10"><span class="lineNum">      10 </span>                :<span class="lineCov">         76 :         state_ = State::Idle;</span></a>
+<a name="11"><span class="lineNum">      11 </span>                :<span class="lineCov">         76 : }</span></a>
 <a name="12"><span class="lineNum">      12 </span>                :            : </a>
 <a name="13"><span class="lineNum">      13 </span>                :<span class="lineCov">         12 : void IsoTpReceiver::sendFlowControl(uint8_t fs,uint8_t bs,uint8_t stmin){</span></a>
 <a name="14"><span class="lineNum">      14 </span>                :<span class="lineCov">         12 :    CanFrame rx_frame;</span></a>
@@ -91,7 +91,7 @@
 <a name="20"><span class="lineNum">      20 </span>        [<span class="branchCov" title="Branch 0 was taken 60 times"> + </span><span class="branchCov" title="Branch 1 was taken 12 times"> + </span>]:<span class="lineCov">         72 :    for(int i = 3; i &lt; 8; i++){</span></a>
 <a name="21"><span class="lineNum">      21 </span>                :<span class="lineCov">         60 :     rx_frame.data[i] = 0x00;</span></a>
 <a name="22"><span class="lineNum">      22 </span>                :            :    }</a>
-<a name="23"><span class="lineNum">      23 </span>        [<span class="branchCov" title="Branch 0 was taken 12 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         12 :    can_socket_.send(rx_frame);</span></a>
+<a name="23"><span class="lineNum">      23 </span>        [<span class="branchCov" title="Branch 0 was taken 12 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         12 :    can_.send(rx_frame);</span></a>
 <a name="24"><span class="lineNum">      24 </span>                :<span class="lineCov">         12 : }</span></a>
 <a name="25"><span class="lineNum">      25 </span>                :            : </a>
 <a name="26"><span class="lineNum">      26 </span>                :<span class="lineCov">         31 : void IsoTpReceiver::resetState(){</span></a>
@@ -100,52 +100,52 @@
 <a name="29"><span class="lineNum">      29 </span>                :<span class="lineCov">         31 :     expected_sn = 1;</span></a>
 <a name="30"><span class="lineNum">      30 </span>                :<span class="lineCov">         31 :     state_ = State::Idle;</span></a>
 <a name="31"><span class="lineNum">      31 </span>                :<span class="lineCov">         31 : }</span></a>
-<a name="32"><span class="lineNum">      32 </span>                :<span class="lineCov">        444 : bool IsoTpReceiver::receive(std::vector&lt;uint8_t&gt;&amp; out_payload,int timeout_ms){</span></a>
-<a name="33"><span class="lineNum">      33 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 444 times"> + </span>]:<span class="lineCov">        444 :     if(timeout_ms == 0){</span></a>
+<a name="32"><span class="lineNum">      32 </span>                :<span class="lineCov">        450 : bool IsoTpReceiver::receive(std::vector&lt;uint8_t&gt;&amp; out_payload,int timeout_ms){</span></a>
+<a name="33"><span class="lineNum">      33 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 450 times"> + </span>]:<span class="lineCov">        450 :     if(timeout_ms == 0){</span></a>
 <a name="34"><span class="lineNum">      34 </span>        [<span class="branchNoExec" title="Branch 0 was not executed"> # </span><span class="branchNoExec" title="Branch 1 was not executed"> # </span>]:<span class="lineNoCov">          0 :         std::cout&lt;&lt;&quot;接收端的延时timeout_ms不合法不可为0&quot;;</span></a>
 <a name="35"><span class="lineNum">      35 </span>                :<span class="lineNoCov">          0 :         return false;</span></a>
 <a name="36"><span class="lineNum">      36 </span>                :            :     }</a>
-<a name="37"><span class="lineNum">      37 </span>  [<span class="branchCov" title="Branch 0 was taken 413 times"> + </span><span class="branchCov" title="Branch 1 was taken 31 times"> + </span><span class="branchNoCov" title="Branch 2 was not taken"> - </span><span class="branchCov" title="Branch 3 was taken 413 times"> + </span>]:<span class="lineCov">        444 :     if(state_ == State::Done || state_ == State::Error){</span></a>
+<a name="37"><span class="lineNum">      37 </span>  [<span class="branchCov" title="Branch 0 was taken 419 times"> + </span><span class="branchCov" title="Branch 1 was taken 31 times"> + </span><span class="branchNoCov" title="Branch 2 was not taken"> - </span><span class="branchCov" title="Branch 3 was taken 419 times"> + </span>]:<span class="lineCov">        450 :     if(state_ == State::Done || state_ == State::Error){</span></a>
 <a name="38"><span class="lineNum">      38 </span>                :<span class="lineCov">         31 :         resetState();</span></a>
 <a name="39"><span class="lineNum">      39 </span>                :            :     }</a>
-<a name="40"><span class="lineNum">      40 </span>                :<span class="lineCov">        444 :     out_payload.clear();</span></a>
-<a name="41"><span class="lineNum">      41 </span>                :<span class="lineCov">        444 :     auto start = std::chrono::steady_clock::now();</span></a>
-<a name="42"><span class="lineNum">      42 </span>                :<span class="lineCov">        444 :     const int budget = timeout_ms;</span></a>
-<a name="43"><span class="lineNum">      43 </span>                :<span class="lineCov">        444 :     CanFrame frame;</span></a>
+<a name="40"><span class="lineNum">      40 </span>                :<span class="lineCov">        450 :     out_payload.clear();</span></a>
+<a name="41"><span class="lineNum">      41 </span>                :<span class="lineCov">        450 :     auto start = std::chrono::steady_clock::now();</span></a>
+<a name="42"><span class="lineNum">      42 </span>                :<span class="lineCov">        450 :     const int budget = timeout_ms;</span></a>
+<a name="43"><span class="lineNum">      43 </span>                :<span class="lineCov">        450 :     CanFrame frame;</span></a>
 <a name="44"><span class="lineNum">      44 </span>                :            : </a>
 <a name="45"><span class="lineNum">      45 </span>                :            :     while(1){</a>
-<a name="46"><span class="lineNum">      46 </span>                :<span class="lineCov">        844 :         auto now = std::chrono::steady_clock::now();</span></a>
-<a name="47"><span class="lineNum">      47 </span>  [<span class="branchCov" title="Branch 0 was taken 844 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 844 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span>]:<span class="lineCov">        844 :         const int cost = static_cast&lt;int&gt;(std::chrono::duration_cast&lt;std::chrono::milliseconds&gt;(now - start).count());</span></a>
-<a name="48"><span class="lineNum">      48 </span>                :<span class="lineCov">        844 :         int remaining = budget - cost;</span></a>
-<a name="49"><span class="lineNum">      49 </span>        [<span class="branchCov" title="Branch 0 was taken 348 times"> + </span><span class="branchCov" title="Branch 1 was taken 496 times"> + </span>]:<span class="lineCov">        940 :         if(remaining &lt;= 0) return false;</span></a>
+<a name="46"><span class="lineNum">      46 </span>                :<span class="lineCov">        856 :         auto now = std::chrono::steady_clock::now();</span></a>
+<a name="47"><span class="lineNum">      47 </span>  [<span class="branchCov" title="Branch 0 was taken 856 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 856 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span>]:<span class="lineCov">        856 :         const int cost = static_cast&lt;int&gt;(std::chrono::duration_cast&lt;std::chrono::milliseconds&gt;(now - start).count());</span></a>
+<a name="48"><span class="lineNum">      48 </span>                :<span class="lineCov">        856 :         int remaining = budget - cost;</span></a>
+<a name="49"><span class="lineNum">      49 </span>        [<span class="branchCov" title="Branch 0 was taken 353 times"> + </span><span class="branchCov" title="Branch 1 was taken 503 times"> + </span>]:<span class="lineCov">        953 :         if(remaining &lt;= 0) return false;</span></a>
 <a name="50"><span class="lineNum">      50 </span>                :            : </a>
-<a name="51"><span class="lineNum">      51 </span>        [<span class="branchCov" title="Branch 0 was taken 45 times"> + </span><span class="branchCov" title="Branch 1 was taken 451 times"> + </span>]:<span class="lineCov">        541 :         if(state_ == State::WaitCF &amp;&amp;</span></a>
-<a name="52"><span class="lineNum">      52 </span>  [<span class="branchCov" title="Branch 0 was taken 45 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 45 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span> :<span class="lineCov">        541 :            now - last_CF_time &gt; std::chrono::milliseconds(kMaxNextCFTime)){</span></a>
-<span class="lineNum">         </span>   <span class="branchNoCov" title="Branch 4 was not taken"> - </span><span class="branchCov" title="Branch 5 was taken 45 times"> + </span><span class="branchNoCov" title="Branch 6 was not taken"> - </span><span class="branchCov" title="Branch 7 was taken 496 times"> + </span>]
+<a name="51"><span class="lineNum">      51 </span>        [<span class="branchCov" title="Branch 0 was taken 45 times"> + </span><span class="branchCov" title="Branch 1 was taken 458 times"> + </span>]:<span class="lineCov">        548 :         if(state_ == State::WaitCF &amp;&amp;</span></a>
+<a name="52"><span class="lineNum">      52 </span>  [<span class="branchCov" title="Branch 0 was taken 45 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 45 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span> :<span class="lineCov">        548 :            now - last_CF_time &gt; std::chrono::milliseconds(kMaxNextCFTime)){</span></a>
+<span class="lineNum">         </span>   <span class="branchNoCov" title="Branch 4 was not taken"> - </span><span class="branchCov" title="Branch 5 was taken 45 times"> + </span><span class="branchNoCov" title="Branch 6 was not taken"> - </span><span class="branchCov" title="Branch 7 was taken 503 times"> + </span>]
 <a name="53"><span class="lineNum">      53 </span>                :<span class="lineNoCov">          0 :             state_ = State::Error;</span></a>
 <a name="54"><span class="lineNum">      54 </span>                :<span class="lineNoCov">          0 :             return false;</span></a>
 <a name="55"><span class="lineNum">      55 </span>                :            :         }</a>
-<a name="56"><span class="lineNum">      56 </span>                :<span class="lineCov">        496 :             const int wait_ms = std::min(remaining, 100);</span></a>
-<a name="57"><span class="lineNum">      57 </span>  [<span class="branchCov" title="Branch 0 was taken 496 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 355 times"> + </span><span class="branchCov" title="Branch 3 was taken 141 times"> + </span>]:<span class="lineCov">        496 :             if(!can_socket_.receive(frame,wait_ms))continue;</span></a>
-<a name="58"><span class="lineNum">      58 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 141 times"> + </span>]:<span class="lineCov">        141 :             if(frame.id != rx_id_) continue;</span></a>
+<a name="56"><span class="lineNum">      56 </span>                :<span class="lineCov">        503 :             const int wait_ms = std::min(remaining, poll_slice_ms_);</span></a>
+<a name="57"><span class="lineNum">      57 </span>  [<span class="branchCov" title="Branch 0 was taken 503 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 361 times"> + </span><span class="branchCov" title="Branch 3 was taken 142 times"> + </span>]:<span class="lineCov">        503 :             if(!can_.receive(frame,wait_ms))continue;</span></a>
+<a name="58"><span class="lineNum">      58 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 142 times"> + </span>]:<span class="lineCov">        142 :             if(frame.id != rx_id_) continue;</span></a>
 <a name="59"><span class="lineNum">      59 </span>                :            :            </a>
-<a name="60"><span class="lineNum">      60 </span>                :<span class="lineCov">        141 :             uint8_t mes_type = frame.data[0] &amp; 0xF0;</span></a>
-<a name="61"><span class="lineNum">      61 </span>  [<span class="branchCov" title="Branch 0 was taken 56 times"> + </span><span class="branchCov" title="Branch 1 was taken 85 times"> + </span><span class="branchCov" title="Branch 2 was taken 12 times"> + </span><span class="branchCov" title="Branch 3 was taken 44 times"> + </span> :<span class="lineCov">        141 :             if((mes_type == 0x00 || mes_type == 0x10) &amp;&amp; state_ == State::WaitCF){</span></a>
-<span class="lineNum">         </span>         <span class="branchNoCov" title="Branch 4 was not taken"> - </span><span class="branchCov" title="Branch 5 was taken 97 times"> + </span>]
+<a name="60"><span class="lineNum">      60 </span>                :<span class="lineCov">        142 :             uint8_t mes_type = frame.data[0] &amp; 0xF0;</span></a>
+<a name="61"><span class="lineNum">      61 </span>  [<span class="branchCov" title="Branch 0 was taken 56 times"> + </span><span class="branchCov" title="Branch 1 was taken 86 times"> + </span><span class="branchCov" title="Branch 2 was taken 12 times"> + </span><span class="branchCov" title="Branch 3 was taken 44 times"> + </span> :<span class="lineCov">        142 :             if((mes_type == 0x00 || mes_type == 0x10) &amp;&amp; state_ == State::WaitCF){</span></a>
+<span class="lineNum">         </span>         <span class="branchNoCov" title="Branch 4 was not taken"> - </span><span class="branchCov" title="Branch 5 was taken 98 times"> + </span>]
 <a name="62"><span class="lineNum">      62 </span>                :<span class="lineNoCov">          0 :                 resetState();          // 丢弃未完成的旧报文，按新报文处理</span></a>
 <a name="63"><span class="lineNum">      63 </span>                :<span class="lineNoCov">          0 :                 state_ = State::Idle;</span></a>
 <a name="64"><span class="lineNum">      64 </span>                :            :             }</a>
 <a name="65"><span class="lineNum">      65 </span>                :            :              //接收单帧</a>
-<a name="66"><span class="lineNum">      66 </span>  [<span class="branchCov" title="Branch 0 was taken 85 times"> + </span><span class="branchCov" title="Branch 1 was taken 56 times"> + </span><span class="branchCov" title="Branch 2 was taken 85 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span>]:<span class="lineCov">        141 :             if(mes_type == 0x00 &amp;&amp; state_ == State::Idle){</span></a>
-<a name="67"><span class="lineNum">      67 </span>                :<span class="lineCov">         85 :                 int len = frame.data[0] &amp; 0x0F;</span></a>
-<a name="68"><span class="lineNum">      68 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 85 times"> + </span>]:<span class="lineCov">         85 :                 if(len &gt; 7) {</span></a>
+<a name="66"><span class="lineNum">      66 </span>  [<span class="branchCov" title="Branch 0 was taken 86 times"> + </span><span class="branchCov" title="Branch 1 was taken 56 times"> + </span><span class="branchCov" title="Branch 2 was taken 86 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span>]:<span class="lineCov">        142 :             if(mes_type == 0x00 &amp;&amp; state_ == State::Idle){</span></a>
+<a name="67"><span class="lineNum">      67 </span>                :<span class="lineCov">         86 :                 int len = frame.data[0] &amp; 0x0F;</span></a>
+<a name="68"><span class="lineNum">      68 </span>        [<span class="branchNoCov" title="Branch 0 was not taken"> - </span><span class="branchCov" title="Branch 1 was taken 86 times"> + </span>]:<span class="lineCov">         86 :                 if(len &gt; 7) {</span></a>
 <a name="69"><span class="lineNum">      69 </span>                :<span class="lineNoCov">          0 :                     state_ = State::Error;</span></a>
 <a name="70"><span class="lineNum">      70 </span>                :<span class="lineNoCov">          0 :                     return false;</span></a>
 <a name="71"><span class="lineNum">      71 </span>                :            :                 }</a>
-<a name="72"><span class="lineNum">      72 </span>                :<span class="lineCov">         85 :                 out_payload.clear();</span></a>
-<a name="73"><span class="lineNum">      73 </span>        [<span class="branchCov" title="Branch 0 was taken 85 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         85 :                 out_payload.assign(frame.data + 1, frame.data + len + 1);</span></a>
-<a name="74"><span class="lineNum">      74 </span>                :<span class="lineCov">         85 :                 state_ = State::Done;</span></a>
-<a name="75"><span class="lineNum">      75 </span>                :<span class="lineCov">         85 :                 return true;</span></a>
+<a name="72"><span class="lineNum">      72 </span>                :<span class="lineCov">         86 :                 out_payload.clear();</span></a>
+<a name="73"><span class="lineNum">      73 </span>        [<span class="branchCov" title="Branch 0 was taken 86 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span>]:<span class="lineCov">         86 :                 out_payload.assign(frame.data + 1, frame.data + len + 1);</span></a>
+<a name="74"><span class="lineNum">      74 </span>                :<span class="lineCov">         86 :                 state_ = State::Done;</span></a>
+<a name="75"><span class="lineNum">      75 </span>                :<span class="lineCov">         86 :                 return true;</span></a>
 <a name="76"><span class="lineNum">      76 </span>  [<span class="branchCov" title="Branch 0 was taken 12 times"> + </span><span class="branchCov" title="Branch 1 was taken 44 times"> + </span><span class="branchCov" title="Branch 2 was taken 12 times"> + </span><span class="branchNoCov" title="Branch 3 was not taken"> - </span>]:<span class="lineCov">         56 :             }else if(mes_type ==0x10 &amp;&amp; state_ == State::Idle){</span></a>
 <a name="77"><span class="lineNum">      77 </span>                :<span class="lineCov">         12 :                  const uint16_t raw_len = ((frame.data[0] &amp; 0x0F) &lt;&lt; 8) | frame.data[1];</span></a>
 <a name="78"><span class="lineNum">      78 </span>  [<span class="branchCov" title="Branch 0 was taken 12 times"> + </span><span class="branchNoCov" title="Branch 1 was not taken"> - </span><span class="branchCov" title="Branch 2 was taken 1 time"> + </span><span class="branchCov" title="Branch 3 was taken 11 times"> + </span>]:<span class="lineCov">         12 :                  if(raw_len &lt; 8 || raw_len &gt; MemoryPoolSize){</span></a>
@@ -184,7 +184,7 @@
 <a name="111"><span class="lineNum">     111 </span>                :<span class="lineCov">          9 :                     return true;</span></a>
 <a name="112"><span class="lineNum">     112 </span>                :            :                 }</a>
 <a name="113"><span class="lineNum">     113 </span>                :            :             }  </a>
-<a name="114"><span class="lineNum">     114 </span>                :<span class="lineCov">        400 :     }</span></a>
+<a name="114"><span class="lineNum">     114 </span>                :<span class="lineCov">        406 :     }</span></a>
 <a name="115"><span class="lineNum">     115 </span>                :            : }</a>
 </pre>
       </td>

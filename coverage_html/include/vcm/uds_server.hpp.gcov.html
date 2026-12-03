@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-11-26 18:34:08</td>
+            <td class="headerValue">2026-12-02 20:58:13</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntry">5</td>
@@ -86,14 +86,14 @@
 <a name="15"><span class="lineNum">      15 </span>                :            : // 测试注入更短的值（如 300ms），避免每个用例都 sleep 6~8 秒。</a>
 <a name="16"><span class="lineNum">      16 </span>                :            : // 注：放在类外是因为 GCC 不允许&quot;嵌套类的默认成员初始化器&quot;出现在同一类的默认实参里。</a>
 <a name="17"><span class="lineNum">      17 </span>                :            : struct UdsTiming{</a>
-<a name="18"><span class="lineNum">      18 </span>                :<span class="lineCov">         16 :     std::chrono::milliseconds s3_timeout{5000};      // S3_server：会话保活窗口</span></a>
-<a name="19"><span class="lineNum">      19 </span>                :<span class="lineCov">         16 :     std::chrono::milliseconds nrc78_interval{2000};  // P2*：0x78 重复发送间隔</span></a>
+<a name="18"><span class="lineNum">      18 </span>                :<span class="lineCov">         17 :     std::chrono::milliseconds s3_timeout{5000};      // S3_server：会话保活窗口</span></a>
+<a name="19"><span class="lineNum">      19 </span>                :<span class="lineCov">         17 :     std::chrono::milliseconds nrc78_interval{2000};  // P2*：0x78 重复发送间隔</span></a>
 <a name="20"><span class="lineNum">      20 </span>                :            : };</a>
 <a name="21"><span class="lineNum">      21 </span>                :            : </a>
 <a name="22"><span class="lineNum">      22 </span>                :            : class UdsServer {</a>
 <a name="23"><span class="lineNum">      23 </span>                :            :     public:</a>
 <a name="24"><span class="lineNum">      24 </span>                :            :         UdsServer(IsoTpSender&amp; sender, IsoTpReceiver&amp; receiver, UdsTiming timing = UdsTiming{});</a>
-<a name="25"><span class="lineNum">      25 </span>                :<span class="lineCov">         16 :         ~UdsServer() {shutdown();}</span></a>
+<a name="25"><span class="lineNum">      25 </span>                :<span class="lineCov">         17 :         ~UdsServer() {shutdown();}</span></a>
 <a name="26"><span class="lineNum">      26 </span>                :            :         bool poll(int timeout_ms = 10);</a>
 <a name="27"><span class="lineNum">      27 </span>                :            : </a>
 <a name="28"><span class="lineNum">      28 </span>                :            :         enum class Session{</a>
