@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "vcm/CanDispatcher.hpp"
@@ -34,6 +35,7 @@
 #include "vcm/logger.hpp"
 #include "vcm/signal_database.hpp"
 #include "vcm/socketcan_driver.hpp"
+#include "vcm/Task_Scheduler.hpp"
 #include "vcm/uds_server.hpp"
 
 namespace {
@@ -73,6 +75,17 @@ int main(int argc, char** argv) {
     }
     LOG_INFO("已打开接口 " + ifname);
 
+    // ★ 内核层过滤：只让关心的 ID 进 userspace。
+    //   loadFiltersFromFile 是 CanSocket 专属能力，走 SocketCANDriver::raw() 逃生舱；
+    //   ICanDriver 接口不为此扩容（否则抽象就漏了）。
+    //   失败不致命：socket 保持默认“全收”，只降级不改行为。
+    const std::string filter_path = "config/filters.txt";
+    if (driver.raw().loadFiltersFromFile(filter_path)) {
+        LOG_INFO("已加载 CAN 接收过滤器: " + filter_path);
+    } else {
+        LOG_WARNING("过滤器加载失败（" + filter_path + "），降级为接收全总线");
+    }
+
     // ---------------- 3) 收帧分发器 + 状态黑板 ----------------
     CanDispatcher dispatcher(driver);
     VehicleState state;
@@ -103,11 +116,22 @@ int main(int argc, char** argv) {
     dispatcher.start(10);         // 10ms 空闲超时
     LOG_INFO("收帧循环已启动");
 
+    // ★ 让 TaskScheduler 在【外部】驱动 UdsServer::poll()，与 test_Uds_server.cpp:51 一致。
+    //   UdsServer 内部依然不认识调度器，接口零改动；调度器只负责"什么时候调 poll"。
+    //   周期任务执行超时会顺延到 now+period 而非补跑（Task_Scheduler.cpp:221），
+    //   所以 poll 偶尔慢一轮不会背靠背堆积。
+    TaskScheduler sched;
+    constexpr int kPollPeriodMs = 10;
+    sched.runEvery([&server] { server.poll(kPollPeriodMs); }, kPollPeriodMs, 10);
+    sched.start();
+    LOG_INFO("UDS 调度器已启动（10ms 周期）");
+
     // ---------------- 6) 主循环 ----------------
     auto last_report = std::chrono::steady_clock::now();
     while (g_running.load(std::memory_order_relaxed)) {
-        // poll 会阻塞在 0x7E0 通道队列上最多 50ms：既处理 UDS，又不空转烧 CPU
-        server.poll(50);
+        // ★ 主线程不再碰 socket：UDS 轮询已经交给 sched 的 worker 线程（10ms 一轮）。
+        //   这里只留打印和信号等待，20ms 一次的 sleep 比原来空转烧 CPU 更省。
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
 
         const auto now = std::chrono::steady_clock::now();
         if (now - last_report >= std::chrono::seconds(1)) {
@@ -124,6 +148,9 @@ int main(int argc, char** argv) {
 
     // ---------------- 7) 收尾 ----------------
     LOG_INFO("收到退出信号，正在停止...");
+    // ★ 顺序不能反：先 join 调度器，保证没人再调 server.poll()，
+    //   否则 server 析构里的 shutdown() 读 peding_ 会与 scheduler 线程竞争。
+    sched.stop();
     dispatcher.stop();   // join 收帧线程
     driver.close();
     LOG_INFO("已退出");
