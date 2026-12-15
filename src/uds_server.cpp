@@ -52,7 +52,6 @@ void UdsServer::handle_0x10(const std::vector<uint8_t>& req){
     switch(sub_func){
         case 0x01 :{
         session = Session::DEFAULT;
-        current_level = SecurityLevel::LEVEL_1;
         unlock_level1 = false;
         unlock_level3 = false;
         }
@@ -129,6 +128,9 @@ uint32_t UdsServer::getRandNum(){
 }
 
 bool UdsServer::isLockout(){
+    // 下面两个魔数都是 OEM 标定量，不是 14229 规定值：
+    //   3    = attempt_limit（common: 3；个别 OEM 用 1 或 5）
+    //   10   = attemptCounterDelayTimer，单位秒（common: 10s / 30s / 60s）
     if(failed_attempts < 3){
         return false;
     }
@@ -139,6 +141,13 @@ bool UdsServer::isLockout(){
     if(duration < 10){
         return true;
     }else{
+        // 这里是第二个清零点：锁定延时到期后计数归零。
+        // 14229 允许两种 OEM 策略——“到期只解冻”或“到期即重置”，本项目选后者，
+        // 等价于「每 10 秒送 3 次尝试」。若要改成前者，只删这一行（并把 lockout_time 一起处理）。
+        //
+        // 注意它和 checkS3Timeout() 里「S3 超时不清 failed_attempts」并不矛盾：
+        // 那是会话保活超时（不该给攻击者送重置机会），这是锁定计时结束，两条独立路径。
+        // 另：duration_cast<seconds> 是向零截断，所以实际解锁落点在 10.0~10.999s 之间。
         failed_attempts = 0;
         return false;
     }
@@ -160,7 +169,6 @@ void UdsServer::checkS3Timeout(){
     }
 
     session = Session::DEFAULT;
-    current_level = SecurityLevel::LEVEL_1;
     current_seed = 0;
     unlock_level1 = false;
     unlock_level3 = false;
@@ -190,8 +198,11 @@ void UdsServer::handle_0x27(const std::vector<uint8_t>& req){
         return;
     }
 
+    if (!is_req_seed && req.size() != 6) { // sendKey 的长度检查提前
+        sendNRC(req[0], 0x13); return;
+    }
     if(isLockout()){//强制锁定
-        sendNRC(req[0],0x36);
+        sendNRC(req[0],0x37);
         return;
     }
     //请求种子
@@ -207,8 +218,6 @@ void UdsServer::handle_0x27(const std::vector<uint8_t>& req){
         sender.send(resp);
         return;
     }
-    //发送密钥
-    if(req.size() != 6){ sendNRC(req[0], 0x13); return; }
 
     if(current_seed == 0){
         sendNRC(req[0],0x24);
@@ -231,11 +240,9 @@ void UdsServer::handle_0x27(const std::vector<uint8_t>& req){
 
     if(expect_key == received_key){
         if(level == SecurityLevel::LEVEL_1) {
-            current_level = SecurityLevel::LEVEL_1;
             unlock_level1 = true;
         }
         if(level == SecurityLevel::LEVEL_3) {
-            current_level = SecurityLevel::LEVEL_3;
             unlock_level3 = true;
         } 
         failed_attempts = 0;
@@ -244,14 +251,14 @@ void UdsServer::handle_0x27(const std::vector<uint8_t>& req){
         sender.send(resp);
     }else{
         failed_attempts++;
+        current_seed = 0;
         if(failed_attempts < 3){
             sendNRC(0x27,0x35);
         }else if(failed_attempts == 3){
             lockout_time = std::chrono::steady_clock::now();
             sendNRC(0x27,0x36);
-            return;
         }
-        current_seed = 0;
+        
     }
 }
 

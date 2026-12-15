@@ -15,7 +15,12 @@ void CanDispatcher::stop() {
 
 void CanDispatcher::subscribe(uint32_t id, uint32_t mask,
                               std::function<void(const CanFrame&)> cb) {
-    std::lock_guard<std::mutex> lock(subs_mtx_);
+    // 契约：订阅表只在 start() 之前写。运行期 subscribe 会让 runLoop 的无锁
+    // 遍历撞上 vector 的 realloc（UB）。这里用逻辑错误把它钉死，
+    // 和 TaskScheduler::start() 对"已在运行时再 start"的处理保持一致。
+    if (running_.load(std::memory_order_acquire)) {
+        throw std::logic_error("CanDispatcher::subscribe() 必须在 start() 之前调用");
+    }
     subs_.push_back(Subscription{id, mask, std::move(cb)});
 }
 
@@ -34,15 +39,7 @@ void CanDispatcher::runLoop() {
         if (!raw_.receive(frame, idle_timeout_ms_)) continue;
         received_.fetch_add(1, std::memory_order_relaxed);
 
-        // 快照订阅表再逐个调用：回调里如果想 subscribe() 新东西也不会死锁。
-        // 订阅表只在启动阶段变化，每帧一次 vector 拷贝可以忽略。
-        std::vector<Subscription> snapshot;
-        {
-            std::lock_guard<std::mutex> lock(subs_mtx_);
-            snapshot = subs_;
-        }
-
-        for (const auto& sub : snapshot) {
+        for (const auto& sub : subs_) {
             if ((frame.id & sub.mask) == (sub.id & sub.mask)) {
                 sub.cb(frame);
                 dispatched_.fetch_add(1, std::memory_order_relaxed);

@@ -22,7 +22,6 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <thread>
 #include <utility>
@@ -122,7 +121,6 @@ private:
     std::atomic<bool> running_{false};
     int idle_timeout_ms_ = 10;
 
-    mutable std::mutex subs_mtx_;
     std::vector<Subscription> subs_;
 
     std::atomic<uint64_t> received_{0};

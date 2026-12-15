@@ -17,6 +17,10 @@
 struct UdsTiming{
     std::chrono::milliseconds s3_timeout{5000};      // S3_server：会话保活窗口
     std::chrono::milliseconds nrc78_interval{2000};  // P2*：0x78 重复发送间隔
+
+    // 技术债：0x27 的「失败 3 次 / 锁 10 秒」仍是 isLockout() 里的裸魔数。
+    // 它们和上面两项性质不同——不是 14229 规定值，而是 OEM 标定量（常见 3 次、10s/30s/60s），
+    // 所以没往这里搬，等确定要参数化时再加 attempt_limit / lockout_delay 两个字段。
 };
 
 class UdsServer {
@@ -36,7 +40,6 @@ class UdsServer {
             LEVEL_1 = 1,
             LEVEL_3 = 3
         };
-        SecurityLevel getSecurityLevel() const { return current_level;}
 
         DtcManager& getDtc(){return dtc_manager;};
 
@@ -59,12 +62,15 @@ class UdsServer {
         DtcManager dtc_manager;   // 内部自带 mutex_，跨线程读安全
         std::atomic<Session> session{Session::DEFAULT};
 
-        // 安全状态：getSecurityLevel()/getLockMessage() 是 public 接口，可能在别的线程被读，
+        // 安全状态：getLockMessage() 是 public 接口，可能在别的线程被读，
         // 而 poll() 线程会写 —— 所以必须是原子类型。
-        // 之所以 .cpp 一行都不用改：atomic<T> 提供隐式 load/store，==、!、++、< 全部照常编译。
-        std::atomic<SecurityLevel> current_level{SecurityLevel::LEVEL_1};
         std::atomic<bool> unlock_level1{false};
         std::atomic<bool> unlock_level3{false};
+        // 刻意让所有 security level 共享这一个计数器：
+        // 若 LEVEL_1 / LEVEL_3 各计一份，攻击者就能拿到 2×attempt_limit 次机会
+        //（先试 3 次 LEVEL_1，再试 3 次 LEVEL_3）。14229 也允许按 ECU 全局计。
+        // atomic 只是防御性声明（当前只在 poll 线程读写），改多线程处理时要连同
+        // lockout_time 一起加锁，否则这一个是原子的、那一个不是，等于没保护。
         std::atomic<int> failed_attempts{0};
 
         uint32_t current_seed = 0; //发给诊断仪的随机种子（只在 poll 线程内读写）

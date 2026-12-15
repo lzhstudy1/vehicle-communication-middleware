@@ -21,14 +21,14 @@ int SignalMonitor::attach(CanDispatcher& dispatcher) {
                 by_msg_.emplace(static_cast<uint32_t>(id), std::move(sigs));
             }
         }
+        for (const auto& kv : by_msg_) {
+        dispatcher.subscribe(kv.first, 0x7FFu,
+                                 [this](const CanFrame& f) { onFrame(f); });
+        }
         attached_ = true;
     }
 
-    // 标准帧 11 位 ID，mask 用 0x7FF 表示"ID 完全相等"
-    for (const auto& kv : by_msg_) {
-        dispatcher.subscribe(kv.first, 0x7FFu,
-                             [this](const CanFrame& f) { onFrame(f); });
-    }
+    
     return static_cast<int>(by_msg_.size());
 }
 

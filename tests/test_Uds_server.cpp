@@ -218,7 +218,7 @@ TEST_F(UdsServerTest, Handle_0x27_Lockout) {
     ASSERT_EQ(resp_lock.size(), 3u);
     EXPECT_EQ(resp_lock[0], 0x7F);
     EXPECT_EQ(resp_lock[1], 0x27);
-    EXPECT_EQ(resp_lock[2], 0x36);   
+    EXPECT_EQ(resp_lock[2], 0x37);   
 }
 
 // ---- 9. S3 定时器超时降级 ----
@@ -238,11 +238,11 @@ TEST_F(UdsServerTest, Handle_S3Timeout) {
     auto  resp1 = request(req_key);
 
     std::this_thread::sleep_for(std::chrono::milliseconds(4500));
-    EXPECT_EQ(server->getSecurityLevel(),UdsServer::SecurityLevel::LEVEL_3);
+    EXPECT_EQ(server->getLockMessage(), 3);
     EXPECT_EQ(server->getSession(), UdsServer::Session::EXTENDED);
 
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    EXPECT_EQ(server->getSecurityLevel(),UdsServer::SecurityLevel::LEVEL_1);
+    EXPECT_EQ(server->getLockMessage(), 0);
     EXPECT_EQ(server->getSession(), UdsServer::Session::DEFAULT);
 }
 

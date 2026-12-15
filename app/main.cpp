@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
     });
 
     // ---------------- 5) 启动 ----------------
-    monitor.attach(dispatcher);   // 按报文 ID 注册解码回调（内部缓存 findSignal 指针）
+    monitor.attach(dispatcher);   //attach 必须在 start() 前调
     dispatcher.start(10);         // 10ms 空闲超时
     LOG_INFO("收帧循环已启动");
 

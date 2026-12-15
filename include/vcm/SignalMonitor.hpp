@@ -7,7 +7,11 @@
 // const SignalInfo*）缓存下来，运行期只做位提取，零字符串/哈希。
 //
 // 指针稳定性：findSignal 指向 unordered_map 的元素，rehash 不会让元素指针失效，
-// 所以在 load() 之后一直有效（再 load() 会整体 swap，那时必须重新 attach）。
+// 本类与一份 SignalDatabase 绑定。
+// 注意：不支持 reload —— dispatcher 的订阅回调捕获了 this，且 CanDispatcher
+// 没有退订接口，Monitor 析构后回调会悬空。需要换配置时请整体重建
+// （dispatcher.stop() -> 重建 db/monitor/dispatcher），而不是重调 db.load()。
+
 
 #include <cstddef>
 #include <cstdint>
